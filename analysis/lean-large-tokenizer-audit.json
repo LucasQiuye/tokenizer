@@ -1,0 +1,88 @@
+{
+  "source": "https://huggingface.co/nlpai-lab/LEAN-large",
+  "file": "tokenizer.json",
+  "sha256": "6c8aaa9a542084f2457eab775d4eeb51f92a70c0fd9de28d5edb0ddec3c08d30",
+  "model_card": "https://huggingface.co/nlpai-lab/LEAN-large/raw/main/README.md",
+  "purpose_on_hf": "LEAN (Lightweight Evidence Extraction) context compressor built on ModernBERT-large; not Lean 4 theorem prover",
+  "tokenizer": {
+    "class": "PreTrainedTokenizerFast",
+    "model_type": "BPE",
+    "vocab_size": 50280,
+    "merges": 50009,
+    "added_tokens": 116,
+    "normalizer": "NFC",
+    "pre_tokenizer": "ByteLevel",
+    "decoder": "ByteLevel",
+    "special_tokens": [
+      "[CLS]",
+      "[MASK]",
+      "[PAD]",
+      "[SEP]",
+      "[UNK]"
+    ]
+  },
+  "lean4_catalog_comparison": {
+    "curated_tokens": 459,
+    "matched": 170,
+    "unmatched": 289,
+    "by_category": {
+      "command": {
+        "total": 18,
+        "matched": 0
+      },
+      "declaration": {
+        "total": 33,
+        "matched": 25
+      },
+      "modifier": {
+        "total": 10,
+        "matched": 7
+      },
+      "term": {
+        "total": 31,
+        "matched": 25
+      },
+      "tactic": {
+        "total": 59,
+        "matched": 25
+      },
+      "tactic_combinator": {
+        "total": 26,
+        "matched": 8
+      },
+      "syntax": {
+        "total": 17,
+        "matched": 4
+      },
+      "attribute": {
+        "total": 19,
+        "matched": 0
+      },
+      "option": {
+        "total": 16,
+        "matched": 0
+      },
+      "operator": {
+        "total": 99,
+        "matched": 19
+      },
+      "quotation": {
+        "total": 4,
+        "matched": 0
+      },
+      "type": {
+        "total": 50,
+        "matched": 26
+      },
+      "delimiter": {
+        "total": 6,
+        "matched": 2
+      },
+      "math": {
+        "total": 136,
+        "matched": 39
+      }
+    },
+    "conclusion": "Generic English/byte-level BPE; do not use as Lean 4 tokenizer source"
+  }
+}

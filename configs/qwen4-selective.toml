@@ -1,0 +1,105 @@
+schema_version = 1
+name = "qwen4-selective-v1"
+algorithm = "byte_level_bpe"
+
+[source]
+repo_id = "Qwen/Qwen4-35B-A3B"
+revision = "849378c8db0d4537b7c6731738147378729d8920"
+mergeable_ranks_file = "assets/qwen4-35b-a3b/tiktoken.model"
+mergeable_ranks_sha256 = "0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315"
+reference_implementation = "assets/qwen4-35b-a3b/tokenization_qwen4.py"
+
+[vocabulary]
+order = "order_rank"
+dedupe = "token_id"
+byte_fallback = "all_256"
+dependency_mode = "merge_closure"
+include_special_tokens = true
+special_tokens_after_ordinary = true
+
+[pre_tokenizer]
+# Keep the upstream Qwen4 pattern so segment boundaries match the source model.
+pattern_alternatives = [
+    "(?i:'s|'t|'re|'ve|'m|'ll|'d)",
+    '[^\r\n\p{L}\p{N}]?[\p{L}\p{M}]+',
+    '\p{N}',
+    ' ?[^\s\p{L}\p{M}\p{N}]+[\r\n]*',
+    '\s*[\r\n]+',
+    '\s+(?!\S)',
+    '\s+',
+]
+
+# Selectors are OR-ed into one union, then de-duplicated by token_id.
+[[selectors]]
+id = "strict_english_word"
+label = "严格英文单词"
+any_tags = ["language.en.word"]
+not_tags = ["form.leading_space", "form.trailing_space"] # canonical
+
+[[selectors]]
+id = "ascii_single"
+label = "ASCII 单符号"
+any_tag_prefix = ["ascii."]
+
+[[selectors]]
+id = "lean4_independent"
+label = "Lean 4 独立词表"
+source = "lean4"
+# All 381 Lean 4 catalog entries: Qwen4-native canonical tokens plus
+# supplemental tokens added as exact-match special tokens, never split.
+
+[[selectors]]
+id = "han_single"
+label = "中文字符（单字符）"
+base = ["han_ideograph"]
+char_length = 1
+
+[[selectors]]
+id = "emoji_presentation"
+label = "Emoji"
+unicode_property = "Emoji_Presentation"
+strip_leading_space = true
+rank_mode = "min_surface_variant"
+
+[[selectors]]
+id = "zh_hans_single"
+label = "简体中文（单字符）"
+base = ["han_ideograph"]
+char_length = 1
+any_tags = ["language.zh.hans", "language.zh.shared"]
+
+[special_tokens]
+# Qwen4 named special tokens; values only preserve order.
+"<|endoftext|>" = 0
+"<|im_start|>" = 1
+"<|im_end|>" = 2
+"<|object_ref_start|>" = 3
+"<|object_ref_end|>" = 4
+"<|box_start|>" = 5
+"<|box_end|>" = 6
+"<|quad_start|>" = 7
+"<|quad_end|>" = 8
+"<|vision_start|>" = 9
+"<|vision_end|>" = 10
+"<|vision_pad|>" = 11
+"<|image_pad|>" = 12
+"<|video_pad|>" = 13
+"<tool_call>" = 14
+"</tool_call>" = 15
+"<|fim_prefix|>" = 16
+"<|fim_middle|>" = 17
+"<|fim_suffix|>" = 18
+"<|fim_pad|>" = 19
+"<|repo_name|>" = 20
+"<|file_sep|>" = 21
+"<tool_response>" = 22
+"</tool_response>" = 23
+"<think>" = 24
+"</think>" = 25
+"<|audio_start|>" = 26
+"<|audio_end|>" = 27
+"<tts_pad>" = 28
+"<tts_text_bos>" = 29
+"<tts_text_eod>" = 30
+"<tts_text_bos_single>" = 31
+"<|audio_pad|>" = 32

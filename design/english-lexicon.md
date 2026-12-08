@@ -1,0 +1,121 @@
+# 英文词典扩展
+
+**状态** v7.1 已实施  
+**迁移** [23-english-lexicon.sql](../analysis/migrate-v2/23-english-lexicon.sql) · [25-english-word.sql](../analysis/migrate-v2/25-english-word.sql)  
+**实际库** [token-tags.duckdb](../analysis/token-tags.duckdb)
+
+本方案补 `language.en` 与 `form.complete_word`，并删除对应的 `form.word_fragment`。词频门槛直接使用 Qwen tokenizer 的 `source_rank`，不引入外部频率语料。
+
+## 证据来源
+
+| 来源 | 用途 | 版本/摘要 |
+| --- | --- | --- |
+| `/usr/share/dict/words` | 系统词典词形、全大写缩写 | `wamerican 2020.12.07-4build1`，sha256 `9e66281f7e51445eab6857488ff6e3d768afffadb7fb1adbef5e4617bee4a53b` |
+| WordNet 3.0 例外表 | 不规则屈折形（`children`、`was`、`went` 等） | sha256 `cbda5ea6eef7f36a97a43d4a75f85e07fccbb4f23657d27b4ccbc93e2646ab59` |
+| NLTK Snowball stopwords | 英文功能词表 | sha256 `48c0e52d8b52546e827f53761fb30300c0ab94f70660d28bd65ba0a86270946b` |
+
+## 赋标规则
+
+对去首尾空白的纯 ASCII 字母 token：
+
+1. **功能词**：NLTK stopwords 与系统词典的交集；单字母只保留 `a`、`I`。不设 rank 门槛。
+2. **不规则屈折**：命中 WordNet `noun.exc`、`verb.exc`、`adj.exc`、`adv.exc` 的屈折形。不设 rank 门槛。
+3. **常见词典词**：系统词典精确词形，规范形长度 ≥ 4，且同一 casefold 表面的最小 `source_rank` ≤ 100000。
+4. **全大写缩写**：系统词典精确全大写词形，长度 ≥ 2，且该 token 自身的 `source_rank` ≤ 100000。
+
+规则 3、4 使用 `source_rank` 作为常见度门槛：
+
+- 前导空白变体与 canonical 共享同一个 casefold 规范形，取最小 rank，避免 ` the` 因表面变体被误判为低频。
+- 全大写缩写使用自身 rank，避免 `ING` 这类小写片段把大写缩写一起抬进常见词。
+- 通过 `token_variants` 把语义标签同步到前导/尾随空白变体。
+
+命中后同时写入：
+
+- `language.en`
+- `form.complete_word`
+- `language.en.length.1`
+
+并删除该 token 及变体的 `form.word_fragment` 链接和证据。
+
+## 合法英文单词
+
+`language.en` 是“有英文证据”的宽标签，仍包含 `er`、`le`、`ar`、`al`、`es`、`ing`、`ent`、`com`、`per` 一类片段或缩写。v7.1 新增子标签：
+
+```text
+language
+└── language.en
+    └── language.en.word  合法英文单词
+```
+
+`language.en.word` 的条件：
+
+1. token 去掉边界空白后是非空 ASCII 字母序列；
+2. 至少命中一种独立词典证据：
+   - 英文功能词：NLTK stopwords ∩ 系统词典，排除 contraction 片段，单字母只保留 `a`、`I`；
+   - WordNet 3.0 屈折例外表；
+   - WordNet 3.0 `cntlist.rev` 义项计数 > 0；
+3. 同时带 `language.en` 和 `form.complete_word`；
+4. 不得与 `form.word_fragment` 并存。
+
+当前结果：
+
+| 项 | 数量 |
+| --- | ---: |
+| `language.en` token | 39,658 |
+| `language.en.word` token | 22,206 |
+| 有英文证据但不是合法词 | 17,452 |
+| `language.en.word` 证据行 | 22,603 |
+
+典型反例（只有宽 `language.en`，没有 `language.en.word`）：
+
+```text
+er, le, ar, al, es, ing, ent, com, per
+```
+
+典型正例：
+
+```text
+the, dog, run, ion, ate, children, went
+```
+
+证明见 [formalization/EnglishWordClassification.lean](../formalization/EnglishWordClassification.lean)：
+
+- `Valid` 必须来自功能词、屈折例外或义项计数之一；
+- `Partial` 没有任何证据，且 `Partial → ¬ Valid`；
+- 样本证明 `the`、`dog`、`run`、`ion`、`ate` 合法，`er`、`le`、`ar`、`al`、`ing`、`ent`、`com`、`per` 不合法。
+
+## 当前结果
+
+| 项 | 数量 |
+| --- | ---: |
+| 规则新增英文 token | 8,472 |
+| 新增 `language.en` 关联（含空白变体闭包） | 9,281 |
+| 新增 `form.complete_word` 关联 | 8,568 |
+| `language.en` token | 39,658 |
+| `form.complete_word` token | 51,204 |
+| 纯字母 token | 104,164 |
+| 纯字母 `form.word_fragment` | 45,756 |
+| 纯字母无任何非派生语义标签 | 16,513 |
+
+典型修正：
+
+| token | 修正前 | 修正后 |
+| --- | --- | --- |
+| `the`、`this`、`was`、`you` | `form.word_fragment` | `language.en` + `form.complete_word` |
+| `a`、`I` | 无语义标签 | `language.en` + `form.complete_word` |
+| `dogs`、`runs` | `form.word_fragment` | `language.en` + `form.complete_word` |
+| `USA`、`CPU`、`HTML`、`NASA` | `form.word_fragment` | `language.en` + `form.complete_word` |
+
+## 已知限制
+
+- `/usr/share/dict/words` 收录缩写和古旧词，`cont`、`ions`、`trans` 一类条目仍可能被标为完整词；这是词典证据的直接结果，未用启发式过滤。
+- 功能词表只覆盖 NLTK stopwords 与系统词典的交集；短介词 `per`、`via` 等通过显式补充进入功能词表。
+- 新增 token 不写 `pos.*`，因为该批没有可靠词性证据；`pos.*` 仍只来自 WordNet/JMdict。
+- 剩余纯字母片段仍需子词/词模证据，不能用词典缺失反推词片段。
+
+## 证明与校验
+
+- 英文/标点结构不变量由 `analysis/check_schema.py` 检查：132/132。
+- `language.en.word` 必须同时带 `language.en` 与 `form.complete_word`，且不得与 `form.word_fragment` 并存。
+- `language.en` 必须伴随 `form.complete_word`。
+- 英文新增标签全部有 `tag_evidence`，`source`/`locator` 非空。

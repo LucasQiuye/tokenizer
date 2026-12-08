@@ -1,0 +1,14 @@
+[
+  {
+    "token_text": "北京",
+    "tag_ids": ["language.zh", "entity.place.admin.province_level", "lexical.proper_noun"]
+  },
+  {
+    "token_text": "清华大学",
+    "tag_ids": ["language.zh.hans", "entity.organization.university", "lexical.proper_noun", "formation.compound", "formation.compound.noun"]
+  },
+  {
+    "token_text": "北京大学",
+    "tag_ids": ["language.zh.hans", "entity.organization.university", "lexical.proper_noun"]
+  }
+]

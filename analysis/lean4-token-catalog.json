@@ -1,0 +1,2848 @@
+{
+  "version": 1,
+  "language": "Lean 4",
+  "description": "Curated common Lean 4 syntax tokens. Source: Lean 4 parser token table and standard syntax/tactic vocabulary.",
+  "sources": {
+    "lean_parser_tokens": "analysis/lean4-parser-tokens.txt",
+    "lean4_repo": "https://github.com/leanprover/lean4",
+    "lean4_version": "4.36.0",
+    "hf_audit": "https://huggingface.co/nlpai-lab/LEAN-large"
+  },
+  "categories": {
+    "command": "命令与 # 命令",
+    "declaration": "声明与模块结构",
+    "modifier": "声明修饰符",
+    "term": "项语法",
+    "tactic": "常用证明策略",
+    "tactic_combinator": "策略组合子与诊断",
+    "syntax": "语法扩展与宏",
+    "attribute": "属性",
+    "option": "选项",
+    "operator": "Lean 专有或常用操作符/Unicode 记号",
+    "quotation": "语法引用",
+    "type": "常用类型与类型类",
+    "delimiter": "Lean 特有括号与定界符",
+    "math": "数学符号与记号"
+  },
+  "tokens": [
+    {
+      "text": "#check",
+      "categories": [
+        "command"
+      ]
+    },
+    {
+      "text": "#eval",
+      "categories": [
+        "command"
+      ]
+    },
+    {
+      "text": "#eval!",
+      "categories": [
+        "command"
+      ]
+    },
+    {
+      "text": "#print",
+      "categories": [
+        "command"
+      ]
+    },
+    {
+      "text": "#reduce",
+      "categories": [
+        "command"
+      ]
+    },
+    {
+      "text": "#synth",
+      "categories": [
+        "command"
+      ]
+    },
+    {
+      "text": "#where",
+      "categories": [
+        "command"
+      ]
+    },
+    {
+      "text": "#exit",
+      "categories": [
+        "command"
+      ]
+    },
+    {
+      "text": "#version",
+      "categories": [
+        "command"
+      ]
+    },
+    {
+      "text": "#guard",
+      "categories": [
+        "command"
+      ]
+    },
+    {
+      "text": "#assert",
+      "categories": [
+        "command"
+      ]
+    },
+    {
+      "text": "#check_failure",
+      "categories": [
+        "command"
+      ]
+    },
+    {
+      "text": "#check_assertions",
+      "categories": [
+        "command"
+      ]
+    },
+    {
+      "text": "#check_",
+      "categories": [
+        "command"
+      ]
+    },
+    {
+      "text": "#import_path",
+      "categories": [
+        "command"
+      ]
+    },
+    {
+      "text": "#show_deprecated_modules",
+      "categories": [
+        "command"
+      ]
+    },
+    {
+      "text": "#with_exporting",
+      "categories": [
+        "command"
+      ]
+    },
+    {
+      "text": "#dump_async_env_state",
+      "categories": [
+        "command"
+      ]
+    },
+    {
+      "text": "def",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "theorem",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "lemma",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "example",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "abbrev",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "opaque",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "axiom",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "constant",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "instance",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "structure",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "class",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "inductive",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "coinductive",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "mutual",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "universe",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "variable",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "namespace",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "section",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "end",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "open",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "export",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "import",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "prelude",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "deriving",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "extends",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "where",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "initialize",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "builtin_initialize",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "decl_name%",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "doc",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "docs_to_verso",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "decreasing_by",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "termination_by",
+      "categories": [
+        "declaration"
+      ]
+    },
+    {
+      "text": "private",
+      "categories": [
+        "modifier"
+      ]
+    },
+    {
+      "text": "protected",
+      "categories": [
+        "modifier"
+      ]
+    },
+    {
+      "text": "public",
+      "categories": [
+        "modifier"
+      ]
+    },
+    {
+      "text": "meta",
+      "categories": [
+        "modifier"
+      ]
+    },
+    {
+      "text": "noncomputable",
+      "categories": [
+        "modifier"
+      ]
+    },
+    {
+      "text": "partial",
+      "categories": [
+        "modifier"
+      ]
+    },
+    {
+      "text": "unsafe",
+      "categories": [
+        "modifier"
+      ]
+    },
+    {
+      "text": "nonrec",
+      "categories": [
+        "modifier"
+      ]
+    },
+    {
+      "text": "local",
+      "categories": [
+        "modifier"
+      ]
+    },
+    {
+      "text": "scoped",
+      "categories": [
+        "modifier"
+      ]
+    },
+    {
+      "text": "fun",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "let",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "in",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "if",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "then",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "else",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "match",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "with",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "do",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "return",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "have",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "show",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "from",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "by",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "at",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "using",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "nomatch",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "calc",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "suffices",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "obtain",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "rcases",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "rintro",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "refine",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "sorry",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "admit",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "done",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "skip",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "wellFoundedRelation",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "measure",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "invImage",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "sizeOf",
+      "categories": [
+        "term"
+      ]
+    },
+    {
+      "text": "exact",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "apply",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "intro",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "intros",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "cases",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "induction",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "simp",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "rw",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "rwa",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "erw",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "norm_num",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "linarith",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "nlinarith",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "positivity",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "omega",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "decide",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "native_decide",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "ring",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "ring_nf",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "field_simp",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "continuity",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "aesop",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "tauto",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "constructor",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "ext",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "funext",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "subst",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "injection",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "contradiction",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "exfalso",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "by_contra",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "by_cases",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "push_neg",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "set",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "choose",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "use",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "convert",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "exact_mod_cast",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "norm_cast",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "push_cast",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "simp_all",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "simpa",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "specialize",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "unfold",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "change",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "congr",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "congr!",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "ac_rfl",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "abel",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "grind",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "rfl",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "symm",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "trans",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "exact?",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "apply?",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "rw?",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "simp?",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "simp_wf",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "decreasing_tactic",
+      "categories": [
+        "tactic"
+      ]
+    },
+    {
+      "text": "all_goals",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "any_goals",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "try",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "repeat",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "first",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "focus",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "rotate_left",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "rotate_right",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "swap",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "case",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "next",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "rename_i",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "clear",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "guard_target",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "guard_hyp",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "guard_expr",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "guard_goal_nums",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "trace_state",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "dbg_trace",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "log_info",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "throwError",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "unreachable!",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "panic!",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "assert!",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "fail_if_success",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "succeed_if",
+      "categories": [
+        "tactic_combinator"
+      ]
+    },
+    {
+      "text": "macro",
+      "categories": [
+        "syntax"
+      ]
+    },
+    {
+      "text": "macro_rules",
+      "categories": [
+        "syntax"
+      ]
+    },
+    {
+      "text": "syntax",
+      "categories": [
+        "syntax"
+      ]
+    },
+    {
+      "text": "elab",
+      "categories": [
+        "syntax"
+      ]
+    },
+    {
+      "text": "elab_rules",
+      "categories": [
+        "syntax"
+      ]
+    },
+    {
+      "text": "notation",
+      "categories": [
+        "syntax"
+      ]
+    },
+    {
+      "text": "infix",
+      "categories": [
+        "syntax"
+      ]
+    },
+    {
+      "text": "infixl",
+      "categories": [
+        "syntax"
+      ]
+    },
+    {
+      "text": "infixr",
+      "categories": [
+        "syntax"
+      ]
+    },
+    {
+      "text": "prefix",
+      "categories": [
+        "syntax"
+      ]
+    },
+    {
+      "text": "postfix",
+      "categories": [
+        "syntax"
+      ]
+    },
+    {
+      "text": "declare_syntax_cat",
+      "categories": [
+        "syntax"
+      ]
+    },
+    {
+      "text": "binder_predicate",
+      "categories": [
+        "syntax"
+      ]
+    },
+    {
+      "text": "deprecated_syntax",
+      "categories": [
+        "syntax"
+      ]
+    },
+    {
+      "text": "register_tactic_tag",
+      "categories": [
+        "syntax"
+      ]
+    },
+    {
+      "text": "tactic_extension",
+      "categories": [
+        "syntax"
+      ]
+    },
+    {
+      "text": "add_decl_doc",
+      "categories": [
+        "syntax"
+      ]
+    },
+    {
+      "text": "@[",
+      "categories": [
+        "attribute"
+      ]
+    },
+    {
+      "text": "@[simp]",
+      "categories": [
+        "attribute"
+      ]
+    },
+    {
+      "text": "@[reducible]",
+      "categories": [
+        "attribute"
+      ]
+    },
+    {
+      "text": "@[irreducible]",
+      "categories": [
+        "attribute"
+      ]
+    },
+    {
+      "text": "@[instance]",
+      "categories": [
+        "attribute"
+      ]
+    },
+    {
+      "text": "@[inline]",
+      "categories": [
+        "attribute"
+      ]
+    },
+    {
+      "text": "@[specialize]",
+      "categories": [
+        "attribute"
+      ]
+    },
+    {
+      "text": "@[extern]",
+      "categories": [
+        "attribute"
+      ]
+    },
+    {
+      "text": "@[implemented_by]",
+      "categories": [
+        "attribute"
+      ]
+    },
+    {
+      "text": "@[macro]",
+      "categories": [
+        "attribute"
+      ]
+    },
+    {
+      "text": "@[tactic]",
+      "categories": [
+        "attribute"
+      ]
+    },
+    {
+      "text": "@[command_elab]",
+      "categories": [
+        "attribute"
+      ]
+    },
+    {
+      "text": "@[term_elab]",
+      "categories": [
+        "attribute"
+      ]
+    },
+    {
+      "text": "@[norm_cast]",
+      "categories": [
+        "attribute"
+      ]
+    },
+    {
+      "text": "@[local simp]",
+      "categories": [
+        "attribute"
+      ]
+    },
+    {
+      "text": "@[scoped simp]",
+      "categories": [
+        "attribute"
+      ]
+    },
+    {
+      "text": "@[deprecated]",
+      "categories": [
+        "attribute"
+      ]
+    },
+    {
+      "text": "@[inherit_doc]",
+      "categories": [
+        "attribute"
+      ]
+    },
+    {
+      "text": "@[nolint]",
+      "categories": [
+        "attribute"
+      ]
+    },
+    {
+      "text": "set_option",
+      "categories": [
+        "option"
+      ]
+    },
+    {
+      "text": "maxHeartbeats",
+      "categories": [
+        "option"
+      ]
+    },
+    {
+      "text": "pp.all",
+      "categories": [
+        "option"
+      ]
+    },
+    {
+      "text": "pp.universes",
+      "categories": [
+        "option"
+      ]
+    },
+    {
+      "text": "pp.proofs",
+      "categories": [
+        "option"
+      ]
+    },
+    {
+      "text": "pp.coercions",
+      "categories": [
+        "option"
+      ]
+    },
+    {
+      "text": "pp.notation",
+      "categories": [
+        "option"
+      ]
+    },
+    {
+      "text": "pp.strings",
+      "categories": [
+        "option"
+      ]
+    },
+    {
+      "text": "profiler",
+      "categories": [
+        "option"
+      ]
+    },
+    {
+      "text": "debug.skipKernelTC",
+      "categories": [
+        "option"
+      ]
+    },
+    {
+      "text": "autoImplicit",
+      "categories": [
+        "option"
+      ]
+    },
+    {
+      "text": "relaxedAutoImplicit",
+      "categories": [
+        "option"
+      ]
+    },
+    {
+      "text": "linter.unusedVariables",
+      "categories": [
+        "option"
+      ]
+    },
+    {
+      "text": "linter.style",
+      "categories": [
+        "option"
+      ]
+    },
+    {
+      "text": "linter.unreachableTactic",
+      "categories": [
+        "option"
+      ]
+    },
+    {
+      "text": "linter.unusedSectionVars",
+      "categories": [
+        "option"
+      ]
+    },
+    {
+      "text": ":=",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "=>",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "->",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "<-",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "→",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "←",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "↔",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "∧",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "∨",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "¬",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "∀",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "∃",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "λ",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "⟨",
+      "categories": [
+        "operator",
+        "delimiter"
+      ]
+    },
+    {
+      "text": "⟩",
+      "categories": [
+        "operator",
+        "delimiter"
+      ]
+    },
+    {
+      "text": "⊢",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "⊤",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "⊥",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "≤",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "≥",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "≠",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "≈",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "≡",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "∼",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "≃",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "≅",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "⊆",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "⊂",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "⊇",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "⊃",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "∪",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "∩",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "∅",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "∈",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "∉",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "∑",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "∏",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "∫",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "∂",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "∇",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "∞",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "ℕ",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "ℤ",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "ℚ",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "ℝ",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "ℂ",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "ℙ",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "𝔽",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "𝕜",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "ℵ",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "ℶ",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "℘",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "ℜ",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "ℑ",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "⁻¹",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "⁻",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "¹",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "²",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "³",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "₀",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "₁",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "₂",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "₃",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "ᵢ",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "ⱼ",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "ₖ",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "ₙ",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "ₘ",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "ᵐ",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "ᵏ",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "ˣ",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "ʸ",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "∘",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "=<<",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": ">>=",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "<$>",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "<*>",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "|>",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "<|",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "·",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "⋯",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "▸",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "⦃",
+      "categories": [
+        "operator",
+        "delimiter"
+      ]
+    },
+    {
+      "text": "⦄",
+      "categories": [
+        "operator",
+        "delimiter"
+      ]
+    },
+    {
+      "text": "«",
+      "categories": [
+        "operator",
+        "delimiter"
+      ]
+    },
+    {
+      "text": "»",
+      "categories": [
+        "operator",
+        "delimiter"
+      ]
+    },
+    {
+      "text": "↦",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "⊣",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "⊨",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "⊩",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "⊪",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "⋀",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "⋁",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "⋂",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "⋃",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "⨆",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "⨅",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "∐",
+      "categories": [
+        "operator"
+      ]
+    },
+    {
+      "text": "`(",
+      "categories": [
+        "quotation"
+      ]
+    },
+    {
+      "text": "`(tactic|",
+      "categories": [
+        "quotation"
+      ]
+    },
+    {
+      "text": "`(term|",
+      "categories": [
+        "quotation"
+      ]
+    },
+    {
+      "text": "`(command|",
+      "categories": [
+        "quotation"
+      ]
+    },
+    {
+      "text": "Prop",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Type",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Sort",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Nat",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Int",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Float",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "String",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Char",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Bool",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "List",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Option",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Array",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Vector",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Fin",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Subtype",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Set",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Finset",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Multiset",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Unit",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Empty",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Sum",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Prod",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Sigma",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "PSigma",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "ULift",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "PLift",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Thunk",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "IO",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Task",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Except",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Nonempty",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Inhabited",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Decidable",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "DecidableEq",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "BEq",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Hashable",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Repr",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "ToString",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "OfNat",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Coe",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "HAdd",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "HMul",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "HSub",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "HDiv",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "HMod",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "HPow",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "LT",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "LE",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Eq",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "Iff",
+      "categories": [
+        "type"
+      ]
+    },
+    {
+      "text": "×",
+      "categories": [
+        "operator",
+        "math"
+      ]
+    },
+    {
+      "text": "±",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "÷",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "Γ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "Δ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "Θ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "Λ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "Ξ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "Π",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "Σ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "Φ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "Ψ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "Ω",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "α",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "β",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "γ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "δ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "ε",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "ζ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "η",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "θ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "ι",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "κ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "μ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "ν",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "ξ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "ο",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "π",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "ρ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "ς",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "σ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "τ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "υ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "φ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "χ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "ψ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "ω",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "ϑ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "ϕ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "ϖ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "ϱ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "ϵ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "ℍ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "ℏ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "ℓ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "ℷ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "ℸ",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "↑",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "↓",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "⇐",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "⇒",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "⇔",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "∆",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "∋",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "∌",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "∓",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "∖",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "∗",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "√",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "∛",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "∜",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "∬",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "∭",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "∮",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "∯",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "∰",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "⊓",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "⊔",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "⋅",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "⋆",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "⟵",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "⟶",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "𝔸",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "𝔻",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "𝔼",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "𝕂",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "𝕊",
+      "categories": [
+        "math"
+      ]
+    },
+    {
+      "text": "𝕋",
+      "categories": [
+        "math"
+      ]
+    }
+  ]
+}
