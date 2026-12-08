@@ -4,7 +4,7 @@
     "repo_id": "Qwen/Qwen4-35B-A3B",
     "revision": "849378c8db0d4537b7c6731738147378729d8920",
     "tokenizer_sha256": "0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315",
-    "database": "/tmp/build-latest2.duckdb"
+    "database": "analysis/token-tags.duckdb"
   },
   "selectors": {
     "strict_english_word": 6459,
