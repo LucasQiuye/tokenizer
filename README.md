@@ -83,13 +83,15 @@ assert len(ids) == 1
 - 128 个 ASCII 单字符 token
 - 5,425 个单字符汉字
 - 4,269 个简体中文可用单字
+- 166 个单字符日文假名
+- 17 个日文常用标点
 - 7 个无前导空格 Emoji
 - 459 个 Lean 4 目录项
 - 256 个字节回退 token 及其 BPE 合并依赖
 - Qwen4 的 33 个命名特殊 token
 - 282 个 exact-match Lean 4 token
 
-最终规模为 **17,329** 个 ID：17,014 个普通 token、33 个命名特殊 token、282 个 Lean 4 exact token。完整规则见 [`design/selective-tokenizer.md`](design/selective-tokenizer.md)。
+最终规模为 **17,519** 个 ID：17,204 个普通 token、33 个命名特殊 token、282 个 Lean 4 exact token。完整规则见 [`design/selective-tokenizer.md`](design/selective-tokenizer.md)。
 
 ### 启动 Web 筛选页
 

@@ -69,6 +69,14 @@ def selector_matches(selector: dict, text: str | None, tags: set[str]) -> bool:
     if "char_length" in selector:
         if text is None or len(text) != selector["char_length"]:
             return False
+    if "texts" in selector and text not in selector["texts"]:
+        return False
+    if "unicode_ranges" in selector:
+        ranges = selector["unicode_ranges"]
+        if text is None or not all(
+            any(start <= ord(character) <= end for start, end in ranges) for character in text
+        ):
+            return False
     if "any_tags" in selector and not any(tag in tags for tag in selector["any_tags"]):
         return False
     if "all_tags" in selector and not all(tag in tags for tag in selector["all_tags"]):

@@ -1,6 +1,6 @@
 # 选择性小词表 Tokenizer 设计
 
-**状态** v1.6 已确认并生成（含 Emoji、Lean 4 独立词表、math 分组与 Qwen4 命名特殊标记）  
+**状态** v1.7 已确认并生成（含 Emoji、Lean 4 独立词表、日文假名与标点、math 分组与 Qwen4 命名特殊标记）  
 **目标** 从 Qwen4 原词表中按选择器取并集，默认保持原始 `source_rank` 顺序；Emoji 可用 `order_rank` 覆盖，生成连续的新 ID。  
 **相关** [qwen4-small-tokenizer.md](qwen4-small-tokenizer.md) · [tagging-scheme.md](tagging-scheme.md)  
 **配置** [qwen4-selective.toml](../configs/qwen4-selective.toml) · **构建** [build_selective_tokenizer.py](../analysis/build_selective_tokenizer.py)
@@ -100,6 +100,23 @@ rank_mode = "min_surface_variant"
 
 Qwen4 原词表有 11 个 `Emoji_Presentation` token，去掉前导空格并去重后为 **7 个**。这 7 个 token 只在词表中保留无空格形式；其中 3 个使用前导空格变体的较早 `source_rank` 作为排序用的 `order_rank`。详见第 8 节。
 
+### 1.6 日文假名（单字符）
+
+```text
+char_length = 1
+unicode_ranges = [[0x3040, 0x309F], [0x30A0, 0x30FF]]
+```
+
+选择 Qwen4 中只含一个字符、且落在平假名/片假名 Unicode 区的 token，共 **166 个**（U+3040–309F 81 个，U+30A0–30FF 85 个）。不按 `script.hiragana`/`script.katakana` 标签选择：该标签还会命中 18 个半角片假名，并漏掉标记为 `script.common` 的 `゜`、`・`、`ー`。
+
+### 1.7 日文常用标点
+
+```text
+texts = ["。", "、", "「", "」", "『", "』", "？", "！", "（", "）", "【", "】", "…", "‥", "〜", "～", "々"]
+```
+
+精确选择 **17 个** Qwen4 单字符 token。`・`、`ー` 已包含在 1.6 的假名区；`ゝ`、`ヾ` 不在 Qwen4 词表中。`々` 是叠写符而非 Unicode 标点，也按日文常用标点一并纳入。
+
 ## 2. 并集规模
 
 以下数量是选择器命中数，不含字节回退和特殊 token：
@@ -109,13 +126,15 @@ Qwen4 原词表有 11 个 `Emoji_Presentation` token，去掉前导空格并去�
 | 严格英文 canonical + ASCII all + Chinese 单字 + 简体 usable | 11,838（备选） |
 | 严格英文 surface + ASCII all + Chinese 单字 + 简体 usable | 27,585（备选） |
 | 严格英文 canonical + ASCII all + all Han + 简体 usable + Emoji | 12,017（旧版） |
-| **上述 + Lean 4 独立词表** | **12,120（已选）** |
+| 上述 + Lean 4 独立词表 | 12,120（旧版） |
+| **上述 + Lean 4 独立词表 + 日文假名与标点** | **12,303（已选）** |
 
 说明：
 
 - 英文与 ASCII 有 2 个重叠（`a`、`I`），已去重。
 - 简体 usable 是 all Han 的子集，不增加并集大小，只作为归因标签。
 - Emoji 选择器增加 7 个去重后的无前导空格 token。
+- 日文假名选择器增加 166 个 token，日文常用标点选择器增加 17 个 token；两者与已有选择器无重叠。
 - 若 ASCII 只取 punctuation 32，命中数会减少，但字节回退仍会补入其余 ASCII 字节。
 
 ### 2.1 选择器重叠对最终词表的影响
@@ -126,8 +145,9 @@ Qwen4 原词表有 11 个 `Emoji_Presentation` token，去掉前导空格并去�
   - 英文 canonical（6,459）还是 surface（22,206）；
   - 中文单字 Chinese（5,253）还是 all Han（5,425）。当前已选 all Han。
 - Emoji 选择器只增加 7 个 token；其中 3 个使用前导空格变体的较早 rank 作为 `order_rank`，详见第 8 节。
+- 日文假名选择器增加 166 个 token；日文常用标点选择器增加 17 个 token。
 - Lean 4 选择器增加 459 个目录项：177 个 Qwen4 exact token、33 个 Qwen4 surface-only exact token、249 个 supplemental exact token；并集净增 103 个普通 token。
-- `merge_closure` 会额外补入 BPE 合并依赖，因此最终数量以构建结果为准。
+- `merge_closure` 会额外补入 BPE 合并依赖：加入日文假名与标点后净增 7 个 2 字节前缀 token（`e380`、`e381`、`e382`、`e383`、`efbc`、`efbd`、`e280`），因此最终数量以构建结果为准。
 
 ## 3. 字节回退与 BPE 依赖
 
@@ -141,7 +161,8 @@ byte-level BPE 必须保留全部 **256 个单字节 token**。ASCII all 已包�
 | surface + Chinese（备选） | 27,585 | 27,713 | 27,718 |
 | canonical + all Han（未含 Emoji） | 12,010 | 12,138 | 12,143 |
 | canonical + all Han + Emoji（旧版） | 12,017 | 12,145 | 12,150 |
-| **canonical + all Han + Emoji + Lean 4（已选）** | **12,120** | **12,248** | **17,329** |
+| canonical + all Han + Emoji + Lean 4（旧版） | 12,120 | 12,248 | 17,329 |
+| **canonical + all Han + Emoji + Lean 4 + 日文假名与标点（已选）** | **12,303** | **12,431** | **17,519** |
 
 ### 3.2 BPE 合并依赖
 
@@ -216,6 +237,17 @@ base = ["han_ideograph"]
 char_length = 1
 any_tags = ["language.zh.hans", "language.zh.shared"]
 # strict：any_tags = ["language.zh.hans"]
+
+[[selectors]]
+id = "ja_kana_single"
+label = "日文假名（单字符）"
+char_length = 1
+unicode_ranges = [[0x3040, 0x309F], [0x30A0, 0x30FF]]
+
+[[selectors]]
+id = "ja_punctuation"
+label = "日文常用标点"
+texts = ["。", "、", "「", "」", "『", "』", "？", "！", "（", "）", "【", "】", "…", "‥", "〜", "～", "々"]
 ```
 
 ## 5. 输出
@@ -258,13 +290,15 @@ analysis/check_selective_tokenizer.py
 | han_single（all Han） | 5,425 |
 | emoji_presentation（去重后） | 7 |
 | zh_hans_single（hans+shared） | 4,269 |
-| 选择器并集 | 12,120 |
-| 256 单字节回退后 | 12,248 |
-| merge_closure 补入 | 4,766 |
-| 普通 token | 17,014 |
+| ja_kana_single | 166 |
+| ja_punctuation | 17 |
+| 选择器并集 | 12,303 |
+| 256 单字节回退后 | 12,431 |
+| merge_closure 补入 | 4,773 |
+| 普通 token | 17,204 |
 | 特殊 token | 33 个命名特殊 token |
 | exact Lean 4 token | 282 |
-| 总 token | 17,329 |
+| 总 token | 17,519 |
 
 构建脚本对普通入选多字节 token 做单 token BPE 可达性检查；exact Lean 4 token 不走 BPE，由 `SelectiveTokenizer` 最长匹配。`tiktoken.model` 按 `order_rank` 排序，`order_rank` 严格递增，普通 `new_id` 连续。运行方式：
 
@@ -295,9 +329,9 @@ python3 analysis/check_selective_tokenizer.py
 当前结果：
 
 ```text
-vocab: 17,329
-roundtrip samples: 8
-selected tokens checked as single ids: 12,120
+vocab: 17,519
+roundtrip samples: 10
+selected tokens checked as single ids: 12,303
 special tokens checked: 33
 exact Lean 4 tokens: 282
 PASS
@@ -305,14 +339,14 @@ PASS
 
 ### 5.2 `text = null` 的字节 token
 
-`vocab.jsonl` 当前有 **501 条** `text = null`：
+`vocab.jsonl` 当前有 **509 条** `text = null`：
 
 | 字节长度 | 数量 | 示例 |
 | --- | ---: | --- |
 | 1 字节 | 128 | `a1`、`a2`、`ff` |
-| 2 字节 | 372 | `bbbf`、`82ac`、`f09f` |
+| 2 字节 | 380 | `bbbf`、`82ac`、`f09f` |
 | 3 字节 | 1 | `f09f98` |
-| **合计** | **501** | |
+| **合计** | **509** | |
 
 原因：
 
@@ -326,10 +360,10 @@ PASS
 
 | `reasons` | 数量 |
 | --- | ---: |
-| `merge_dependency` | 373 |
-| `byte_fallback` + `merge_dependency` | 75 |
-| `byte_fallback` | 53 |
-| **合计** | **501** |
+| `merge_dependency` | 381 |
+| `byte_fallback` + `merge_dependency` | 78 |
+| `byte_fallback` | 50 |
+| **合计** | **509** |
 
 这些记录：
 
@@ -345,7 +379,7 @@ PASS
 - 并集去重后按 `order_rank` 严格递增；`source_rank` 对 Emoji rank override 项可能不递增。
 - 256 个单字节 token 全部存在。
 - `merge_closure` 下，选中的多字节 token 都可由 BPE 生成。
-- 中文、英文、代码、表情、空白往返测试通过。
+- 中文、英文、日文、代码、表情、空白往返测试通过。
 - 特殊 token ID 连续、唯一，位于普通 token 之后；exact Lean 4 token 位于特殊 token 之后，且每个都能单 ID 编解码。
 
 ## 7. 已确认口径
@@ -357,19 +391,21 @@ PASS
 | 中文单字 | all Han 5,425 |
 | Emoji | 无前导空格、去重 7 个；rank 取前导空格变体的较小值 |
 | 简体单字 | `hans + shared` 4,269 |
+| 日文假名 | 单字符 166 个；Unicode 区 U+3040–309F、U+30A0–30FF |
+| 日文标点 | 精确 17 个；含叠写符 `々` |
 | Lean 4 | 459 项目录；177 Qwen4 exact + 33 surface-only exact + 249 supplemental exact；math 分组 136 个；不拆分 |
 | BPE 依赖 | `merge_closure` |
 
 最终生成结果：
 
 ```text
-选择器并集             12,120
-+ 256 单字节回退       12,248
-+ merge_closure         4,766
-= 普通 token            17,014
+选择器并集             12,303
++ 256 单字节回退       12,431
++ merge_closure         4,773
+= 普通 token            17,204
 + 特殊 token               33
 + exact Lean 4 token       282
-= 总 token              17,329
+= 总 token              17,519
 ```
 
 配置、构建脚本、运行时检查和生成结果均已落盘；`analysis/check_selective_tokenizer.py` 的运行时检查为 PASS。

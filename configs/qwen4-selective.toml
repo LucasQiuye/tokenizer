@@ -68,6 +68,17 @@ base = ["han_ideograph"]
 char_length = 1
 any_tags = ["language.zh.hans", "language.zh.shared"]
 
+[[selectors]]
+id = "ja_kana_single"
+label = "日文假名（单字符）"
+char_length = 1
+unicode_ranges = [[0x3040, 0x309F], [0x30A0, 0x30FF]]
+
+[[selectors]]
+id = "ja_punctuation"
+label = "日文常用标点"
+texts = ["。", "、", "「", "」", "『", "』", "？", "！", "（", "）", "【", "】", "…", "‥", "〜", "～", "々"]
+
 [special_tokens]
 # Qwen4 named special tokens; values only preserve order.
 "<|endoftext|>" = 0
