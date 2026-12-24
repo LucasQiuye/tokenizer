@@ -1,96 +1,255 @@
-"""Runtime wrapper for the selective tokenizer with exact Lean 4 tokens."""
+"""Runtime for the selective exact-lexicon tokenizer.
+
+Vocabulary rows come from vocab.jsonl: token identity is the raw byte string.
+Encoding splits allowed special tokens first, then segments each span with the
+minimum number of tokens over the vocabulary byte trie, falling back to single
+byte tokens. Protected tokens (catalog entries) are never split by a boundary.
+"""
+
 from __future__ import annotations
 
 import json
-import os
-import re
 from pathlib import Path
+from typing import Iterable
 
-import tiktoken
-from tiktoken.load import load_tiktoken_bpe
+
+def _insert(children: list[dict[int, int]], ends: list[int], raw: bytes, token_id: int) -> None:
+    node = 0
+    for byte in raw:
+        nxt = children[node].get(byte)
+        if nxt is None:
+            nxt = len(children)
+            children[node][byte] = nxt
+            children.append({})
+            ends.append(-1)
+        node = nxt
+    ends[node] = token_id
 
 
 class SelectiveTokenizer:
-    """Tiktoken BPE plus exact-match Lean 4 entries.
+    """Exact-match vocabulary tokenizer with byte fallback."""
 
-    Tiktoken special tokens cannot represent prefix-overlapping strings such as
-    ``#check`` and ``#check_assertions``: the shorter special wins. The wrapper
-    scans exact Lean 4 tokens longest-first and delegates other spans to BPE.
-    """
+    def __init__(self, rows: list[dict], name: str = "qwen4-selective"):
+        rows = sorted(rows, key=lambda row: row["id"])
+        if [row["id"] for row in rows] != list(range(len(rows))):
+            raise ValueError("vocabulary ids must be contiguous from zero")
+        if not rows:
+            raise ValueError("vocabulary is empty")
 
-    def __init__(self, base: tiktoken.Encoding, exact_tokens: dict[str, int]):
-        self.base = base
-        self.exact_tokens = exact_tokens
-        self.exact_reverse = {token_id: text for text, token_id in exact_tokens.items()}
-        ordered = sorted(exact_tokens, key=lambda text: (-len(text), text))
-        patterns: list[str] = []
-        for text in ordered:
-            escaped = re.escape(text)
-            left = r"(?<![A-Za-z0-9_])" if text and re.match(r"[A-Za-z0-9_]", text[0]) else ""
-            right = r"(?![A-Za-z0-9_])" if text and re.match(r"[A-Za-z0-9_]", text[-1]) else ""
-            patterns.append(left + escaped + right)
-        self.exact_pattern = re.compile("|".join(patterns)) if patterns else None
-        specials = sorted(base._special_tokens, key=lambda text: (-len(text), text))
-        self.special_pattern = re.compile("|".join(re.escape(text) for text in specials)) if specials else None
-        self.n_vocab = base.n_vocab + len(exact_tokens)
-        self.name = base.name
+        self.name = name
+        self.rows = rows
+        self.n_vocab = len(rows)
         self.max_token_value = self.n_vocab - 1
-        self._special_tokens = base._special_tokens
+
+        self._bytes: list[bytes] = []
+        self._id_by_bytes: dict[bytes, int] = {}
+        self.special_tokens: dict[str, int] = {}
+        self.special_ids: set[int] = set()
+
+        children: list[dict[int, int]] = [{}]
+        ends: list[int] = [-1]
+        prot_children: list[dict[int, int]] = [{}]
+        prot_ends: list[int] = [-1]
+        spec_children: list[dict[int, int]] = [{}]
+        spec_ends: list[int] = [-1]
+        max_len = 0
+        max_prot_len = 0
+        max_special_len = 0
+
+        for row in rows:
+            raw = bytes.fromhex(row["bytes_hex"])
+            if raw in self._id_by_bytes:
+                raise ValueError(f"duplicate token bytes: {raw.hex()}")
+            token_id = row["id"]
+            self._id_by_bytes[raw] = token_id
+            self._bytes.append(raw)
+            if row["tier"] == "special":
+                text = row["text"]
+                if text is None or text.encode("utf-8") != raw:
+                    raise ValueError(f"special token is not UTF-8 text: {raw.hex()}")
+                self.special_tokens[text] = token_id
+                self.special_ids.add(token_id)
+                _insert(spec_children, spec_ends, raw, token_id)
+                max_special_len = max(max_special_len, len(raw))
+                continue
+            _insert(children, ends, raw, token_id)
+            max_len = max(max_len, len(raw))
+            if row.get("protected"):
+                _insert(prot_children, prot_ends, raw, token_id)
+                max_prot_len = max(max_prot_len, len(raw))
+
+        self._children = children
+        self._ends = ends
+        self._prot_children = prot_children
+        self._prot_ends = prot_ends
+        self._spec_children = spec_children
+        self._spec_ends = spec_ends
+        self._max_len = max_len
+        self._max_prot_len = max_prot_len
+        self._max_special_len = max_special_len
+        self._has_protected = max_prot_len > 0
 
     @classmethod
     def load(cls, output: Path) -> "SelectiveTokenizer":
-        # tiktoken caches by path; the output model is regenerated in place.
-        os.environ["TIKTOKEN_CACHE_DIR"] = ""
-        runtime = json.loads((output / "runtime.json").read_text(encoding="utf-8"))
-        base = tiktoken.Encoding(
-            name=runtime["name"],
-            pat_str=runtime["pat_str"],
-            mergeable_ranks=load_tiktoken_bpe(str(output / "tiktoken.model")),
-            special_tokens=runtime.get("special_tokens", {}),
-        )
-        return cls(base, runtime.get("exact_tokens", {}))
+        output = Path(output)
+        rows = [
+            json.loads(line)
+            for line in (output / "vocab.jsonl").read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        manifest_path = output / "manifest.json"
+        name = output.name
+        if manifest_path.exists():
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            name = manifest.get("name", name)
+            if manifest.get("total_tokens", len(rows)) != len(rows):
+                raise ValueError(
+                    f"manifest total_tokens {manifest['total_tokens']} != {len(rows)} rows"
+                )
+        return cls(rows, name=name)
 
-    def _encode_segment(self, text: str) -> list[int]:
-        ids: list[int] = []
-        position = 0
-        if self.exact_pattern is not None:
-            for match in self.exact_pattern.finditer(text):
-                if match.start() > position:
-                    ids.extend(self.base.encode(text[position:match.start()], disallowed_special=()))
-                ids.append(self.exact_tokens[match.group(0)])
-                position = match.end()
-        if position < len(text):
-            ids.extend(self.base.encode(text[position:], disallowed_special=()))
+    def _allowed_special_ids(self, allowed_special: Iterable[str] | str) -> set[int] | None:
+        if allowed_special == "all":
+            return None
+        ids: set[int] = set()
+        for text in allowed_special:
+            if text not in self.special_tokens:
+                raise ValueError(f"unknown special token: {text!r}")
+            ids.add(self.special_tokens[text])
         return ids
 
-    def encode(self, text: str, **_: object) -> list[int]:
-        if self.special_pattern is None:
-            return self._encode_segment(text)
-        ids: list[int] = []
-        position = 0
-        for match in self.special_pattern.finditer(text):
-            if match.start() > position:
-                ids.extend(self._encode_segment(text[position:match.start()]))
-            ids.append(self.base._special_tokens[match.group(0)])
-            position = match.end()
-        if position < len(text):
-            ids.extend(self._encode_segment(text[position:]))
-        return ids
+    def _special_match(self, data: bytes, position: int, allowed: set[int] | None) -> tuple[int, int] | None:
+        node = 0
+        best: tuple[int, int] | None = None
+        limit = min(len(data), position + self._max_special_len)
+        j = position
+        while j < limit:
+            node = self._spec_children[node].get(data[j])
+            if node is None:
+                break
+            token_id = self._spec_ends[node]
+            if token_id >= 0 and (allowed is None or token_id in allowed):
+                best = (j + 1, token_id)
+            j += 1
+        return best
 
-    def decode(self, ids: list[int]) -> str:
-        parts: list[str] = []
-        base_ids: list[int] = []
-        for token_id in ids:
-            if token_id in self.exact_reverse:
-                if base_ids:
-                    parts.append(self.base.decode(base_ids))
-                    base_ids = []
-                parts.append(self.exact_reverse[token_id])
+    def _blocked(self, data: bytes) -> bytearray:
+        """Positions strictly inside a greedy longest-match protected occurrence."""
+        n = len(data)
+        blocked = bytearray(n + 1)
+        if not self._has_protected:
+            return blocked
+        children = self._prot_children
+        ends = self._prot_ends
+        max_len = self._max_prot_len
+        position = 0
+        while position < n:
+            node = 0
+            best_end = -1
+            limit = min(n, position + max_len)
+            j = position
+            while j < limit:
+                node = children[node].get(data[j])
+                if node is None:
+                    break
+                if ends[node] >= 0:
+                    best_end = j + 1
+                j += 1
+            if best_end >= 0:
+                for boundary in range(position + 1, best_end):
+                    blocked[boundary] = 1
+                position = best_end
             else:
-                base_ids.append(token_id)
-        if base_ids:
-            parts.append(self.base.decode(base_ids))
-        return "".join(parts)
+                position += 1
+        return blocked
+
+    def _encode_span(self, data: bytes) -> list[int]:
+        n = len(data)
+        if n == 0:
+            return []
+        blocked = self._blocked(data)
+        infinity = n + 1
+        dp = [infinity] * (n + 1)
+        next_id = [-1] * n
+        next_end = [0] * n
+        dp[n] = 0
+        children = self._children
+        ends = self._ends
+        max_len = self._max_len
+        for i in range(n - 1, -1, -1):
+            if blocked[i]:
+                continue
+            node = 0
+            best_cost = infinity
+            best_end = -1
+            best_id = -1
+            limit = min(n, i + max_len)
+            j = i
+            while j < limit:
+                node = children[node].get(data[j])
+                if node is None:
+                    break
+                token_id = ends[node]
+                end = j + 1
+                if token_id >= 0 and not blocked[end]:
+                    rest = dp[end]
+                    if rest < infinity:
+                        cost = rest + 1
+                        if cost < best_cost or (cost == best_cost and end > best_end):
+                            best_cost = cost
+                            best_end = end
+                            best_id = token_id
+                j += 1
+            dp[i] = best_cost
+            next_id[i] = best_id
+            next_end[i] = best_end
+        if dp[0] >= infinity:
+            raise ValueError(f"cannot segment bytes: {data.hex()}")
+        ids: list[int] = []
+        position = 0
+        while position < n:
+            token_id = next_id[position]
+            if token_id < 0:
+                raise ValueError(f"cannot segment bytes: {data.hex()}")
+            ids.append(token_id)
+            position = next_end[position]
+        return ids
+
+    def encode(self, text: str, *, allowed_special: Iterable[str] | str = ()) -> list[int]:
+        data = text.encode("utf-8")
+        allowed = self._allowed_special_ids(allowed_special)
+        if self._max_special_len == 0 or (allowed is not None and not allowed):
+            return self._encode_span(data)
+        ids: list[int] = []
+        start = 0
+        position = 0
+        n = len(data)
+        while position < n:
+            match = self._special_match(data, position, allowed)
+            if match is None:
+                position += 1
+                continue
+            end, token_id = match
+            if position > start:
+                ids.extend(self._encode_span(data[start:position]))
+            ids.append(token_id)
+            position = end
+            start = end
+        if start < n:
+            ids.extend(self._encode_span(data[start:]))
+        return ids
+
+    def decode_bytes(self, ids: Iterable[int]) -> bytes:
+        parts: list[bytes] = []
+        n = self.n_vocab
+        for token_id in ids:
+            if not 0 <= token_id < n:
+                raise IndexError(f"token id out of range: {token_id}")
+            parts.append(self._bytes[token_id])
+        return b"".join(parts)
+
+    def decode(self, ids: Iterable[int]) -> str:
+        return self.decode_bytes(ids).decode("utf-8")
 
     def encode_single_token(self, text: str) -> int:
         ids = self.encode(text)
@@ -99,6 +258,6 @@ class SelectiveTokenizer:
         return ids[0]
 
     def decode_single_token_bytes(self, token_id: int) -> bytes:
-        if token_id in self.exact_reverse:
-            return self.exact_reverse[token_id].encode("utf-8")
-        return self.base.decode_single_token_bytes(token_id)
+        if not 0 <= token_id < self.n_vocab:
+            raise IndexError(f"token id out of range: {token_id}")
+        return self._bytes[token_id]

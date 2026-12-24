@@ -1,18 +1,20 @@
-"""Build a selective Qwen4 byte-level BPE vocabulary from the tag database.
+"""Build the selective Qwen4 exact-lexicon tokenizer from the tag database.
 
-The output keeps Qwen4 source_rank order and assigns contiguous new IDs.
-See configs/qwen4-selective.toml and design/selective-tokenizer.md.
+The vocabulary is the union of selector-matched source tokens, materialized
+catalog extensions, the 256 single-byte fallback tokens, and named specials.
+Encoding uses minimum-token segmentation over that lexicon; OOV spans fall
+back to single-byte tokens. See analysis/selective_tokenizer_runtime.py and
+design/selective-tokenizer.md.
 """
 
 from __future__ import annotations
 
 import argparse
-import base64
 import hashlib
 import json
-import shutil
+import re
 import tomllib
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
 
 import duckdb
@@ -23,6 +25,14 @@ DEFAULT_CONFIG = REPO / "configs" / "qwen4-selective.toml"
 DEFAULT_DATABASE = REPO / "analysis" / "token-tags.duckdb"
 DEFAULT_OUTPUT = REPO / "analysis" / "out" / "qwen4-selective"
 
+IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+STALE_OUTPUTS = ("tiktoken.model", "runtime.json")
+
+
+def display_path(path: Path) -> str:
+    path = path.resolve()
+    return str(path.relative_to(REPO)) if path.is_relative_to(REPO) else str(path)
+
 
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
@@ -32,9 +42,15 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def load_tokens(database: Path) -> list[tuple[int, int, bytes, str | None, list[str]]]:
+def sql_identifier(name: str) -> str:
+    if not isinstance(name, str) or not IDENTIFIER.match(name):
+        raise SystemExit(f"invalid SQL identifier in config: {name!r}")
+    return name
+
+
+def load_tokens(database: Path) -> list[dict]:
     with duckdb.connect(str(database), read_only=True) as con:
-        return con.execute(
+        rows = con.execute(
             """
             SELECT t.token_id, t.source_rank, t.token_bytes, t.token_text,
                    list_sort(list(DISTINCT x.tag_id)) AS tags
@@ -45,69 +61,144 @@ def load_tokens(database: Path) -> list[tuple[int, int, bytes, str | None, list[
             ORDER BY t.source_rank
             """
         ).fetchall()
+    return [
+        {
+            "bytes": raw,
+            "text": text,
+            "source_id": token_id,
+            "source_rank": rank,
+            "tags": frozenset(tags or []),
+        }
+        for token_id, rank, raw, text, tags in rows
+    ]
 
 
-def load_lean4_catalog(database: Path) -> list[dict]:
-    with duckdb.connect(str(database), read_only=True) as con:
+def load_catalog(con: duckdb.DuckDBPyConnection, catalog: dict) -> list[dict]:
+    table = sql_identifier(catalog["table"])
+    text_column = sql_identifier(catalog["text_column"])
+    origin_column = sql_identifier(catalog.get("origin_column", "origin"))
+    if "roles_table" in catalog:
+        roles_table = sql_identifier(catalog["roles_table"])
+        roles_key = sql_identifier(catalog["roles_key_column"])
+        roles_value = sql_identifier(catalog["roles_value_column"])
         rows = con.execute(
-            """
-            SELECT c.token_text, c.origin,
-                   list_sort(list(DISTINCT r.tag_id)) AS roles
-            FROM lean4_tokens AS c
-            LEFT JOIN lean4_token_roles AS r USING (token_text)
+            f"""
+            SELECT c.{text_column}, c.{origin_column},
+                   list_sort(list(DISTINCT r.{roles_value})) AS roles
+            FROM {table} AS c
+            LEFT JOIN {roles_table} AS r ON r.{roles_key} = c.{text_column}
             GROUP BY 1, 2
             ORDER BY 1
             """
         ).fetchall()
-    return [{"text": text, "origin": origin, "roles": roles or []} for text, origin, roles in rows]
+        return [
+            {"text": text, "origin": origin, "roles": roles or []}
+            for text, origin, roles in rows
+        ]
+    rows = con.execute(
+        f"SELECT {text_column}, {origin_column} FROM {table} ORDER BY 1"
+    ).fetchall()
+    return [{"text": text, "origin": origin, "roles": []} for text, origin in rows]
 
 
-def selector_matches(selector: dict, text: str | None, tags: set[str]) -> bool:
-    base = next((tag[5:] for tag in tags if tag.startswith("base.")), None)
-    if "base" in selector and base not in selector["base"]:
-        return False
-    if "char_length" in selector:
-        if text is None or len(text) != selector["char_length"]:
+def compile_patterns(expr: dict, patterns: dict[str, regex.Pattern]) -> None:
+    if "and" in expr:
+        for child in expr["and"]:
+            compile_patterns(child, patterns)
+    elif "or" in expr:
+        for child in expr["or"]:
+            compile_patterns(child, patterns)
+    elif "not" in expr:
+        compile_patterns(expr["not"], patterns)
+    elif expr.get("atom") == "unicode":
+        prop = expr["property"]
+        patterns[prop] = regex.compile(r"\p{" + prop + "}")
+
+
+def evaluate(expr: dict, token: dict, patterns: dict[str, regex.Pattern]) -> bool:
+    if "and" in expr:
+        return all(evaluate(child, token, patterns) for child in expr["and"])
+    if "or" in expr:
+        return any(evaluate(child, token, patterns) for child in expr["or"])
+    if "not" in expr:
+        return not evaluate(expr["not"], token, patterns)
+
+    atom = expr.get("atom")
+    text = token["text"]
+    if atom == "tag":
+        return expr["tag"] in token["tags"]
+    if atom == "char_len":
+        return text is not None and len(text) == int(expr["value"])
+    if atom == "cp_in":
+        if text is None:
             return False
-    if "texts" in selector and text not in selector["texts"]:
-        return False
-    if "unicode_ranges" in selector:
-        ranges = selector["unicode_ranges"]
-        if text is None or not all(
-            any(start <= ord(character) <= end for start, end in ranges) for character in text
-        ):
-            return False
-    if "any_tags" in selector and not any(tag in tags for tag in selector["any_tags"]):
-        return False
-    if "all_tags" in selector and not all(tag in tags for tag in selector["all_tags"]):
-        return False
-    if "not_tags" in selector and any(tag in tags for tag in selector["not_tags"]):
-        return False
-    if "any_tag_prefix" in selector and not any(
-        tag.startswith(prefix) for prefix in selector["any_tag_prefix"] for tag in tags
-    ):
-        return False
-    return True
+        ranges = [(int(start), int(end)) for start, end in expr["ranges"]]
+        return all(
+            any(start <= ord(character) <= end for start, end in ranges)
+            for character in text
+        )
+    if atom == "unicode":
+        return text is not None and patterns[expr["property"]].search(text) is not None
+    if atom == "text_in":
+        return text is not None and text in expr["texts"]
+    if atom == "catalog":
+        return expr["catalog"] in token["catalog_members"]
+    raise SystemExit(f"unknown selector atom: {expr!r}")
 
 
-def bpe_reachable(data: bytes, ranks: dict[bytes, int]) -> bool:
-    """Greedy tiktoken-style byte-pair merge on one isolated token surface."""
-    if len(data) == 1:
-        return data in ranks
-    parts = [bytes([byte]) for byte in data]
-    while len(parts) > 1:
-        best_rank: int | None = None
-        best_index = -1
-        for index in range(len(parts) - 1):
-            merged = parts[index] + parts[index + 1]
-            rank = ranks.get(merged)
-            if rank is not None and (best_rank is None or rank < best_rank):
-                best_rank = rank
-                best_index = index
-        if best_index < 0:
-            return False
-        parts[best_index : best_index + 2] = [parts[best_index] + parts[best_index + 1]]
-    return parts[0] == data
+def build_universe(
+    tokens: list[dict],
+    catalogs: list[dict],
+    catalog_entries: dict[str, list[dict]],
+) -> list[dict]:
+    universe: list[dict] = []
+    by_bytes: dict[bytes, dict] = {}
+    for token in tokens:
+        if token["bytes"] in by_bytes:
+            raise SystemExit(f"duplicate source token bytes: {token['bytes'].hex()}")
+        row = {
+            **token,
+            "tier": None,
+            "origin": None,
+            "protected": False,
+            "selectors": set(),
+            "reasons": set(),
+            "catalog_members": set(),
+        }
+        by_bytes[row["bytes"]] = row
+        universe.append(row)
+
+    catalog_config = {catalog["id"]: catalog for catalog in catalogs}
+    for catalog_id, entries in catalog_entries.items():
+        materialize = bool(catalog_config[catalog_id].get("materialize", True))
+        seen_text: set[str] = set()
+        for entry in entries:
+            text = entry["text"]
+            if text in seen_text:
+                raise SystemExit(f"duplicate catalog entry in {catalog_id}: {text!r}")
+            seen_text.add(text)
+            raw = text.encode("utf-8")
+            if raw in by_bytes:
+                by_bytes[raw]["catalog_members"].add(catalog_id)
+                continue
+            if not materialize:
+                continue
+            row = {
+                "bytes": raw,
+                "text": text,
+                "source_id": None,
+                "source_rank": None,
+                "tags": frozenset(),
+                "tier": "extension",
+                "origin": f"catalog:{catalog_id}",
+                "protected": False,
+                "selectors": set(),
+                "reasons": set(),
+                "catalog_members": {catalog_id},
+            }
+            by_bytes[raw] = row
+            universe.append(row)
+    return universe
 
 
 def main() -> None:
@@ -118,286 +209,244 @@ def main() -> None:
     args = parser.parse_args()
 
     config = tomllib.loads(args.config.read_text(encoding="utf-8"))
-    selectors = config["selectors"]
-    vocab_config = config["vocabulary"]
+    if config.get("schema_version") != 2:
+        raise SystemExit("config schema_version must be 2")
+    if config.get("algorithm") != "exact_lexicon":
+        raise SystemExit("config algorithm must be exact_lexicon")
 
-    rows = load_tokens(args.database)
-    print(f"loaded {len(rows):,} ordinary tokens")
+    source = config["source"]
+    tokenizer_path = REPO / source["tokenizer_file"]
+    tokenizer_sha256 = sha256_file(tokenizer_path)
+    if tokenizer_sha256 != source.get("tokenizer_sha256"):
+        raise SystemExit(
+            f"source tokenizer hash mismatch: {tokenizer_sha256} != {source.get('tokenizer_sha256')}"
+        )
 
-    by_id = {token_id: (rank, raw, text, set(tags)) for token_id, rank, raw, text, tags in rows}
-    id_by_bytes = {raw: token_id for token_id, rank, raw, text, tags in rows}
-    rank_by_bytes = {raw: rank for token_id, rank, raw, text, tags in rows}
-    if len(id_by_bytes) != len(rows):
-        raise SystemExit("duplicate token bytes in source vocabulary")
-    by_norm: dict[str, list[tuple[int, int, bytes, str | None, set[str]]]] = defaultdict(list)
-    for row in rows:
-        token_id, rank, raw, text, tags = row
-        if text is not None:
-            by_norm[text.strip()].append((token_id, rank, raw, text, set(tags)))
+    tokens = load_tokens(args.database)
+    print(f"loaded {len(tokens):,} source tokens")
 
-    selected: set[int] = set()
-    reasons: dict[int, set[str]] = defaultdict(set)
+    catalogs = config.get("catalogs", [])
+    catalog_ids = [catalog["id"] for catalog in catalogs]
+    if len(set(catalog_ids)) != len(catalog_ids):
+        raise SystemExit("duplicate catalog id in config")
+    catalog_entries: dict[str, list[dict]] = {}
+    with duckdb.connect(str(args.database), read_only=True) as con:
+        for catalog in catalogs:
+            catalog_entries[catalog["id"]] = load_catalog(con, catalog)
+
+    universe = build_universe(tokens, catalogs, catalog_entries)
+
+    selectors = config.get("selectors", [])
+    selector_ids = [selector["id"] for selector in selectors]
+    if len(set(selector_ids)) != len(selector_ids):
+        raise SystemExit("duplicate selector id in config")
+    patterns: dict[str, regex.Pattern] = {}
+    for selector in selectors:
+        compile_patterns(selector["match"], patterns)
+
     selector_counts: Counter[str] = Counter()
-    rank_overrides: dict[int, int] = {}
-    lean4_entries = load_lean4_catalog(args.database)
-    lean4_chosen: dict[str, int] = {}
-    lean4_external: list[dict] = []
-
     for selector in selectors:
         selector_id = selector["id"]
-        if selector.get("source") == "lean4":
-            matched = 0
-            for entry in lean4_entries:
-                text = entry["text"]
-                matches = by_norm.get(text, [])
-                exact = [row for row in matches if row[3] == text]
-                if exact:
-                    chosen = min(exact, key=lambda row: row[1])
-                    token_id, rank, raw, _, tags = chosen
-                    selected.add(token_id)
-                    reasons[token_id].add(f"selector:{selector_id}")
-                    lean4_chosen[text] = token_id
-                else:
-                    # The catalog text exists only as a leading/trailing-space
-                    # surface in Qwen4, so add the normalized text as an exact
-                    # token instead of selecting a surface that cannot encode
-                    # the catalog text as one ID.
-                    external_entry = dict(entry)
-                    if matches:
-                        chosen = min(matches, key=lambda row: row[1])
-                        external_entry["source_token_id"] = chosen[0]
-                        external_entry["source_rank"] = chosen[1]
-                    lean4_external.append(external_entry)
-                matched += 1
-            selector_counts[selector_id] = matched
-            print(f"selector {selector_id}: {matched:,} ({len(lean4_external):,} supplemental)")
+        for token in universe:
+            if evaluate(selector["match"], token, patterns):
+                token["selectors"].add(selector_id)
+                token["reasons"].add(f"selector:{selector_id}")
+                selector_counts[selector_id] += 1
+
+    protected_catalogs = {
+        catalog["id"] for catalog in catalogs if catalog.get("protected", True)
+    }
+    included: set[bytes] = set()
+    for token in universe:
+        if not token["selectors"]:
             continue
-        if "unicode_property" in selector:
-            pattern = regex.compile(r"\p{" + selector["unicode_property"] + "}")
-            groups: dict[str, list[tuple[int, int, str]]] = defaultdict(list)
-            for token_id, rank, raw, text, tags in rows:
-                if text is not None and pattern.search(text):
-                    normalized = text.lstrip() if selector.get("strip_leading_space") else text
-                    groups[normalized].append((token_id, rank, text))
-            for normalized, members in groups.items():
-                representative = next((member for member in members if member[2] == normalized), None)
-                if representative is None:
-                    representative = min(members, key=lambda member: (len(member[2]), member[1]))
-                token_id, source_rank, _ = representative
-                min_rank = min(member[1] for member in members)
-                selected.add(token_id)
-                reasons[token_id].add(f"selector:{selector_id}")
-                if selector.get("rank_mode") == "min_surface_variant" and min_rank < source_rank:
-                    rank_overrides[token_id] = min_rank
-                    reasons[token_id].add("rank_override")
-            matched = len(groups)
-        else:
-            matched = 0
-            for token_id, rank, raw, text, tags in rows:
-                if selector_matches(selector, text, tags):
-                    selected.add(token_id)
-                    reasons[token_id].add(f"selector:{selector_id}")
-                    matched += 1
-        selector_counts[selector_id] = matched
-        print(f"selector {selector_id}: {matched:,}")
+        included.add(token["bytes"])
+        if token["tier"] is None:
+            token["tier"] = "source"
+        if token["catalog_members"] & protected_catalogs:
+            token["protected"] = True
 
-    selector_union = len(selected)
+    selector_union = len(included)
 
-    if vocab_config.get("byte_fallback") == "all_256":
-        byte_tokens = [token_id for token_id, rank, raw, text, tags in rows if len(raw) == 1]
-        if len(byte_tokens) != 256:
-            raise SystemExit(f"expected 256 single-byte tokens, found {len(byte_tokens)}")
-        for token_id in byte_tokens:
-            selected.add(token_id)
-            reasons[token_id].add("byte_fallback")
-        print(f"byte fallback: {len(byte_tokens)}")
+    by_bytes = {token["bytes"]: token for token in universe}
+    if config["vocabulary"].get("byte_fallback") == "all_256":
+        for byte in range(256):
+            raw = bytes([byte])
+            token = by_bytes.get(raw)
+            if token is None or token["source_id"] is None:
+                raise SystemExit(f"source vocabulary is missing single byte {raw.hex()}")
+            token["reasons"].add("byte_fallback")
+            if raw not in included:
+                token["tier"] = "byte"
+                included.add(raw)
+    else:
+        raise SystemExit("vocabulary.byte_fallback must be all_256")
 
-    after_byte = len(selected)
+    ordinary = [by_bytes[raw] for raw in included]
+    if any(not token["reasons"] for token in ordinary):
+        raise SystemExit("included token without a reason")
 
-    if vocab_config.get("dependency_mode") == "merge_closure":
-        added = 0
-        initial = list(selected)
-        for token_id in initial:
-            rank = rank_overrides.get(token_id, by_id[token_id][0])
-            raw = by_id[token_id][1]
-            for start in range(len(raw)):
-                for end in range(start + 1, len(raw) + 1):
-                    child = raw[start:end]
-                    if child == raw:
-                        continue
-                    child_id = id_by_bytes.get(child)
-                    if child_id is None:
-                        continue
-                    child_rank = rank_overrides.get(child_id, rank_by_bytes[child])
-                    if child_rank >= rank:
-                        continue
-                    if child_id not in selected:
-                        selected.add(child_id)
-                        added += 1
-                    reasons[child_id].add("merge_dependency")
-        print(f"merge dependencies: {added}")
+    tier_order = {"source": 0, "extension": 1, "byte": 2}
 
-    def order_rank(token_id: int) -> int:
-        return rank_overrides.get(token_id, by_id[token_id][0])
+    def ordering_key(token: dict) -> tuple:
+        tier = tier_order[token["tier"]]
+        if token["tier"] == "source":
+            return (tier, token["source_rank"], token["bytes"].hex())
+        return (tier, 0, token["bytes"].hex())
 
-    ordinary = sorted(selected, key=order_rank)
-    new_rank = {token_id: index for index, token_id in enumerate(ordinary)}
-    order_ranks = [order_rank(token_id) for token_id in ordinary]
-    if order_ranks != sorted(set(order_ranks)):
-        raise SystemExit("duplicate or non-increasing order ranks")
+    ordinary.sort(key=ordering_key)
 
-    # Every selected multi-byte token must be formable from the final ranks.
-    reachable_ranks = {by_id[token_id][1]: new_rank[token_id] for token_id in ordinary}
-    unreachable = [
-        token_id
-        for token_id in ordinary
-        if len(by_id[token_id][1]) > 1 and not bpe_reachable(by_id[token_id][1], reachable_ranks)
-    ]
-    if unreachable:
-        sample = ", ".join(
-            f"{token_id}:{by_id[token_id][1].hex()}" for token_id in unreachable[:10]
+    specials_config = config.get("special_tokens", {})
+    ordered_specials = sorted(specials_config.items(), key=lambda item: item[1])
+    if [value for _, value in ordered_specials] != list(range(len(ordered_specials))):
+        raise SystemExit("special_tokens values must form 0..n-1")
+    special_rows: list[dict] = []
+    for text, _ in ordered_specials:
+        raw = text.encode("utf-8")
+        if raw in included:
+            raise SystemExit(f"special token collides with vocabulary bytes: {text!r}")
+        special_rows.append(
+            {
+                "bytes": raw,
+                "text": text,
+                "source_id": None,
+                "source_rank": None,
+                "tier": "special",
+                "origin": None,
+                "protected": False,
+                "selectors": set(),
+                "reasons": set(),
+            }
         )
-        raise SystemExit(f"{len(unreachable)} selected tokens are not BPE-reachable: {sample}")
 
-    specials = config.get("special_tokens", {})
-    special_start = len(ordinary)
-    special_map = {text: special_start + index for index, text in enumerate(specials)}
-    exact_start = special_start + len(special_map)
-    external_exact_map: dict[str, int] = {}
-    for entry in sorted(lean4_external, key=lambda item: (-len(item["text"]), item["text"])):
-        text = entry["text"]
-        if text in special_map:
-            raise SystemExit(f"Lean 4 supplemental token collides with special token: {text!r}")
-        if text in external_exact_map:
-            raise SystemExit(f"duplicate Lean 4 supplemental token: {text!r}")
-        external_exact_map[text] = exact_start + len(external_exact_map)
-    total = exact_start + len(external_exact_map)
+    rows: list[dict] = []
+    for token_id, token in enumerate(ordinary + special_rows):
+        rows.append(
+            {
+                "id": token_id,
+                "bytes_hex": token["bytes"].hex(),
+                "text": token["text"],
+                "tier": token["tier"],
+                "source_id": token["source_id"],
+                "source_rank": token["source_rank"],
+                "selectors": sorted(token["selectors"]),
+                "reasons": sorted(token["reasons"]),
+                "origin": token["origin"],
+                "protected": token["protected"],
+            }
+        )
+
+    allocated = {bytes.fromhex(row["bytes_hex"]) for row in rows}
+    if len(allocated) != len(rows):
+        raise SystemExit("duplicate token bytes in output vocabulary")
+    for byte in range(256):
+        if bytes([byte]) not in allocated:
+            raise SystemExit(f"output vocabulary is missing single byte {byte:02x}")
+    tiers = Counter(row["tier"] for row in rows)
+    protected_count = sum(1 for row in rows if row["protected"])
 
     output = args.output
     output.mkdir(parents=True, exist_ok=True)
-    model_path = output / "tiktoken.model"
+    for stale in STALE_OUTPUTS:
+        (output / stale).unlink(missing_ok=True)
+
     vocab_path = output / "vocab.jsonl"
-    manifest_path = output / "manifest.json"
-    runtime_path = output / "runtime.json"
-
-    with model_path.open("w", encoding="ascii") as handle:
-        for token_id in ordinary:
-            raw = by_id[token_id][1]
-            handle.write(f"{base64.b64encode(raw).decode('ascii')} {new_rank[token_id]}\n")
-
     with vocab_path.open("w", encoding="utf-8") as handle:
-        for token_id in ordinary:
-            rank, raw, text, tags = by_id[token_id]
+        for row in rows:
             handle.write(
-                json.dumps(
-                    {
-                        "new_id": new_rank[token_id],
-                        "source_rank": rank,
-                        "order_rank": order_rank(token_id),
-                        "source_token_id": token_id,
-                        "bytes_hex": raw.hex(),
-                        "text": text,
-                        "selectors": sorted(
-                            reason.removeprefix("selector:")
-                            for reason in reasons[token_id]
-                            if reason.startswith("selector:")
-                        ),
-                        "reasons": sorted(reasons[token_id]),
-                    },
-                    ensure_ascii=False,
-                    separators=(",", ":"),
-                )
-                + "\n"
+                json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n"
             )
 
-    lean4_path = output / "lean4.jsonl"
-    with lean4_path.open("w", encoding="utf-8") as handle:
-        for entry in lean4_entries:
-            text = entry["text"]
-            if text in external_exact_map:
-                new_id = external_exact_map[text]
-                token_id = entry.get("source_token_id")
-                source_rank = entry.get("source_rank")
-            else:
-                token_id = lean4_chosen[text]
-                new_id = new_rank[token_id]
-                source_rank = by_id[token_id][0]
-            handle.write(
-                json.dumps(
-                    {
-                        "text": text,
-                        "origin": entry["origin"],
-                        "roles": entry["roles"],
-                        "new_id": new_id,
-                        "source_token_id": token_id,
-                        "source_rank": source_rank,
-                        "external": text in external_exact_map,
-                    },
-                    ensure_ascii=False,
-                    separators=(",", ":"),
+    id_by_bytes = {row["bytes_hex"]: row["id"] for row in rows}
+    outputs = {"vocab": display_path(vocab_path)}
+    catalog_summary: dict[str, dict] = {}
+    for catalog in catalogs:
+        catalog_id = catalog["id"]
+        entries = catalog_entries[catalog_id]
+        path = output / f"{catalog_id}.jsonl"
+        native = 0
+        extensions = 0
+        with path.open("w", encoding="utf-8") as handle:
+            for entry in entries:
+                raw = entry["text"].encode("utf-8")
+                raw_hex = raw.hex()
+                if raw_hex not in id_by_bytes:
+                    raise SystemExit(
+                        f"catalog {catalog_id} entry not in vocabulary: {entry['text']!r}"
+                    )
+                token_id = id_by_bytes[raw_hex]
+                row = rows[token_id]
+                is_extension = row["source_id"] is None
+                if is_extension:
+                    extensions += 1
+                else:
+                    native += 1
+                handle.write(
+                    json.dumps(
+                        {
+                            "text": entry["text"],
+                            "origin": entry["origin"],
+                            "roles": entry["roles"],
+                            "id": token_id,
+                            "source_id": row["source_id"],
+                            "source_rank": row["source_rank"],
+                            "extension": is_extension,
+                            "protected": row["protected"],
+                        },
+                        ensure_ascii=False,
+                        separators=(",", ":"),
+                    )
+                    + "\n"
                 )
-                + "\n"
-            )
+        outputs[catalog_id] = display_path(path)
+        catalog_summary[catalog_id] = {
+            "entries": len(entries),
+            "source_tokens": native,
+            "extension_tokens": extensions,
+        }
+
+    special_map = {
+        text: len(ordinary) + index for index, (text, _) in enumerate(ordered_specials)
+    }
 
     manifest = {
+        "schema_version": 2,
         "name": config["name"],
+        "algorithm": config["algorithm"],
+        "config": {
+            "file": display_path(args.config),
+            "sha256": sha256_file(args.config),
+        },
         "source": {
-            "repo_id": config["source"]["repo_id"],
-            "revision": config["source"]["revision"],
-            "tokenizer_sha256": sha256_file(REPO / config["source"]["mergeable_ranks_file"]),
-            "database": str(args.database.relative_to(REPO))
-            if args.database.is_relative_to(REPO) else str(args.database),
+            "repo_id": source["repo_id"],
+            "revision": source["revision"],
+            "tokenizer_file": source["tokenizer_file"],
+            "tokenizer_sha256": tokenizer_sha256,
+            "database": display_path(args.database),
         },
-        "selectors": selector_counts,
+        "selectors": dict(selector_counts),
         "selector_union": selector_union,
-        "rank_overrides": {
-            str(token_id): {
-                "source_rank": by_id[token_id][0],
-                "order_rank": order_rank,
-            }
-            for token_id, order_rank in sorted(rank_overrides.items())
+        "tiers": {
+            "source": tiers["source"],
+            "extension": tiers["extension"],
+            "byte": tiers["byte"],
+            "special": tiers["special"],
         },
-        "byte_fallback_tokens": 256,
-        "after_byte_fallback": after_byte,
-        "merge_dependency_added": len(ordinary) - after_byte,
-        "ordinary_tokens": len(ordinary),
+        "total_tokens": len(rows),
+        "protected_tokens": protected_count,
+        "catalogs": catalog_summary,
         "special_tokens": special_map,
-        "lean4": {
-            "catalog_tokens": len(lean4_entries),
-            "qwen4_exact_tokens": len(lean4_chosen),
-            "qwen4_surface_only_tokens": sum(1 for entry in lean4_external if entry["origin"] == "qwen4"),
-            "supplemental_tokens": sum(1 for entry in lean4_external if entry["origin"] == "supplemental"),
-            "external_tokens": external_exact_map,
-        },
-        "total_tokens": total,
-        "dependency_mode": vocab_config.get("dependency_mode"),
-        "outputs": {
-            "tiktoken_model": str(model_path.relative_to(REPO)),
-            "vocab": str(vocab_path.relative_to(REPO)),
-            "runtime": str(runtime_path.relative_to(REPO)),
-            "lean4": str(lean4_path.relative_to(REPO)),
-        },
+        "outputs": outputs,
     }
+    manifest_path = output / "manifest.json"
     manifest_path.write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
 
-    runtime = {
-        "name": config["name"],
-        "pat_str": "|".join(config["pre_tokenizer"]["pattern_alternatives"]),
-        "num_base_tokens": len(ordinary),
-        "num_special_tokens": len(special_map),
-        "total_tokens": total,
-        "special_tokens": special_map,
-        "exact_tokens": external_exact_map,
-    }
-    runtime_path.write_text(
-        json.dumps(runtime, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
-
-    print(f"ordinary: {len(ordinary):,}")
-    print(f"special: {len(special_map)} + exact Lean 4: {len(external_exact_map)}")
-    print(f"total: {total:,}")
+    print(f"selector union: {selector_union:,}")
+    print(f"tiers: {dict(tiers)}")
+    print(f"protected tokens: {protected_count:,}")
+    print(f"total: {len(rows):,}")
     print(f"output: {output}")
 
 

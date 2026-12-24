@@ -2,7 +2,7 @@
 
 Qwen4 tokenizer 的固定词表语义标签库、可复现的 DuckDB 构建流程，以及从 Qwen4 词表派生的小型选择性 tokenizer。
 
-本项目不修改 Qwen4 原始词表：token 只能来自 vendored Qwen4 tokenizer；标签和派生 tokenizer 都建立在这些既有 token 上。
+本项目不修改 Qwen4 原始词表：标签库 token 只能来自 vendored Qwen4 tokenizer；选择性 tokenizer 额外提供显式的 `extension` 层，用于物化源词表外的目录项（如 Lean 4 目录）。
 
 ## 内容
 
@@ -13,8 +13,8 @@ Qwen4 tokenizer 的固定词表语义标签库、可复现的 DuckDB 构建流�
 | `design/` | 标签体系、选择性 tokenizer、Lean 4、标点、Trim 等设计文档 |
 | `formalization/` | 分类不变量和 DuckDB schema 的 Lean 4 证明 |
 | `web/` | SolidJS + TypeScript 的 token 标签与表达式筛选页面 |
-| `configs/qwen4-selective.toml` | 选择性 tokenizer 的选择器和特殊 token 配置 |
-| `analysis/out/qwen4-selective/` | 生成的选择性 tokenizer 产物 |
+| `configs/qwen4-selective.toml` | 选择性 tokenizer 的谓词选择器、目录和特殊 token 配置 |
+| `analysis/out/qwen4-selective/` | 生成的选择性 tokenizer 产物（`vocab.jsonl` 为唯一事实源） |
 
 DuckDB 数据库不进入 git。`analysis/token-tags*.duckdb` 和 `analysis/.cache/` 由构建脚本在本地生成。
 
@@ -43,14 +43,14 @@ DUCKDB=duckdb ./analysis/build_latest_db.sh
 构建产物：
 
 - `analysis/token-tags.duckdb`
-- `analysis/out/qwen4-selective/`
+- `analysis/out/qwen4-selective/`（`vocab.jsonl`、`manifest.json`、`lean4.jsonl`）
 - `web/server/data/tokens.json.gz`
 
 构建结束会运行：
 
 - `analysis/check_schema.py`：标签库结构和不变量检查
 - `analysis/check_tokenizer_gate.py`：对照 Qwen4 原始 tokenizer 的逐 token 门禁
-- `analysis/check_selective_tokenizer.py`：选择性 tokenizer 单 ID 解码、特殊 token、Lean 4 exact token 和 roundtrip 检查
+- `analysis/check_selective_tokenizer.py`：选择性 tokenizer 词表不变量、单 ID 编码、OOV 字节回退、special 和 roundtrip 检查
 
 只重建数据库、手动执行迁移时：
 
@@ -72,26 +72,24 @@ tok = SelectiveTokenizer.load(Path("analysis/out/qwen4-selective"))
 ids = tok.encode("hello 世界")
 assert tok.decode(ids) == "hello 世界"
 
-# Lean 4 的 #check 和 #check_assertions 按最长匹配保留为 exact token
+# Lean 4 目录项作为 protected 精确 token，不被切分
 ids = tok.encode("#check_assertions")
 assert len(ids) == 1
+
+# special token 仅在显式允许时识别；否则按普通字节编码
+tok.encode("<|im_start|>", allowed_special="all")
 ```
 
-选择性 tokenizer 保留：
+这是一个**精确匹配词表 + 256 字节回退**的 tokenizer：编码按最少 token 数分段，解码直接拼接字节；没有 BPE merge ranks 或合并闭包。词表外的 OOV 文本由单字节 token 无损回退。
 
-- 6,459 个严格英文单词 canonical token
-- 128 个 ASCII 单字符 token
-- 5,425 个单字符汉字
-- 4,269 个简体中文可用单字
-- 166 个单字符日文假名
-- 17 个日文常用标点
-- 7 个无前导空格 Emoji
-- 459 个 Lean 4 目录项
-- 256 个字节回退 token 及其 BPE 合并依赖
-- Qwen4 的 33 个命名特殊 token
-- 282 个 exact-match Lean 4 token
+词表构成（共 **12,746** 个 ID）：
 
-最终规模为 **17,519** 个 ID：17,204 个普通 token、33 个命名特殊 token、282 个 Lean 4 exact token。完整规则见 [`design/selective-tokenizer.md`](design/selective-tokenizer.md)。
+- `source` 层 12,177：6,459 个严格英文单词 canonical token、459 个 Lean 4 目录项中的 177 个源 token、5,425 个单字符汉字、7 个无前导空格 Emoji、166 个单字符日文假名、17 个日文常用标点（去重后并集）
+- `extension` 层 282：Lean 4 目录中源词表外的精确 token（33 个仅 surface 变体 + 249 个目录独有）
+- `byte` 层 254：其余单字节回退 token（全部 256 字节均存在，`a`、`I` 由英文选择器命中）
+- `special` 层 33：Qwen4 命名特殊 token，位于词表末尾
+
+完整规则与不变量见 [`design/selective-tokenizer.md`](design/selective-tokenizer.md)。
 
 ### 启动 Web 筛选页
 
@@ -119,7 +117,7 @@ npm run preview
 - DuckDB 表结构、视图、迁移和校验见 [`design/tag-database.md`](design/tag-database.md)。
 - 当前语义覆盖率和剩余缺口见 [`analysis/semantic-coverage.md`](analysis/semantic-coverage.md)。
 
-外部词典和名录只用于已有 token 的证据，不新增 token。数据库由源码和固定输入生成，不提交构建产物。
+外部词典和名录只用于标签库中已有 token 的证据，不新增标签库 token。数据库由源码和固定输入生成，不提交构建产物。选择性 tokenizer 的 Lean 4 目录扩展是独立的派生层（`extension`），只存在于选择性词表产物中。
 
 ## 校验
 
@@ -127,6 +125,7 @@ npm run preview
 python3 analysis/check_schema.py
 python3 analysis/check_tokenizer_gate.py
 python3 analysis/check_selective_tokenizer.py
+python3 analysis/mnn-pocket-0.3b/analyze_tokenizer.py
 ```
 
 形式化证明：
