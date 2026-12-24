@@ -104,6 +104,7 @@ encode(text, allowed_special=()):
 | 输入 | 结果 |
 | --- | --- |
 | `#check_assertions` | 单个 `#check_assertions` token（protected，不被切分） |
+| `你好，世界！` | `你` `好` `，` `世` `界` `！`（中文标点为单 token） |
 | `hello world` | 英文 canonical token + 空格字节 token + 英文 token |
 | 任意无词表覆盖的文本 | 逐字节 token，往返无损 |
 | `<|im_start|>user<|im_end|>`，`allowed_special=()` | 全部按普通字节编码，解码不变 |
@@ -130,17 +131,19 @@ encode(text, allowed_special=()):
 | `han_single` | 5,425 |
 | `emoji_presentation` | 7 |
 | `ja_kana_single` | 166 |
-| `ja_punctuation` | 17 |
-| 选择器并集 | 12,459（12,177 源 + 282 扩展） |
-| 字节回退补入 | 254（另 2 个单字节 'a'、'I' 已由英文选择器命中） |
-| `source` 层 | 12,177 |
+| `single_punctuation`（`char_len = 1` 且 `base.punctuation`，另含 `～`、`々`） | 111 |
+| `single_whitespace`（`char_len = 1` 且 `base.whitespace`） | 12 |
+| `ascii_printable_single`（`char_len = 1` 且 `ascii.printable`） | 95 |
+| 选择器并集 | 12,629（12,347 源 + 282 扩展） |
+| 字节回退补入 | 152（95 个可打印 ASCII 与 9 个 ASCII 空白控制单字节已由选择器命中） |
+| `source` 层 | 12,347 |
 | `extension` 层 | 282 |
-| `byte` 层 | 254 |
+| `byte` 层 | 152 |
 | `special` 层 | 33 |
-| **总 ID** | **12,746** |
+| **总 ID** | **12,814** |
 | protected token | 459 |
 
-与旧 BPE 方案相比，成员集合在字节回退后与旧版完全一致（12,431 个普通 token + 282 个 Lean 4 扩展 + 33 specials），删除了 4,773 个 BPE 合并闭包依赖 token。
+与旧 BPE 方案相比，成员集合在旧版基础上增加 66 个单字符标点与 2 个多字节单字符空白 token（NBSP、全角空格；共 12,499 个普通 token + 282 个 Lean 4 扩展 + 33 specials），删除了 4,773 个 BPE 合并闭包依赖 token。
 
 ## 6. 验收
 

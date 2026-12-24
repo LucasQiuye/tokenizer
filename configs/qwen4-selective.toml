@@ -80,10 +80,47 @@ value = 1
 atom = "cp_in"
 ranges = [[0x3040, 0x309F], [0x30A0, 0x30FF]]
 
+# All single-character punctuation tokens (Chinese/CJK fullwidth punctuation,
+# other scripts' punctuation, and the Japanese iteration/wave marks).
 [[selectors]]
-id = "ja_punctuation"
-label = "日文常用标点"
-match = { atom = "text_in", texts = ["。", "、", "「", "」", "『", "』", "？", "！", "（", "）", "【", "】", "…", "‥", "〜", "～", "々"] }
+id = "single_punctuation"
+label = "单字符标点"
+
+[[selectors.match.and]]
+atom = "char_len"
+value = 1
+
+[[selectors.match.and]]
+or = [
+  { atom = "tag", tag = "base.punctuation" },
+  { atom = "text_in", texts = ["～", "々"] },
+]
+
+# All single-character whitespace tokens (space, newline, tab, NBSP, ideographic space, ...).
+[[selectors]]
+id = "single_whitespace"
+label = "单字符空白"
+
+[[selectors.match.and]]
+atom = "char_len"
+value = 1
+
+[[selectors.match.and]]
+atom = "tag"
+tag = "base.whitespace"
+
+# Every printable ASCII character token (letters, digits, symbols) is explicit.
+[[selectors]]
+id = "ascii_printable_single"
+label = "可打印 ASCII 单字符"
+
+[[selectors.match.and]]
+atom = "char_len"
+value = 1
+
+[[selectors.match.and]]
+atom = "tag"
+tag = "ascii.printable"
 
 [special_tokens]
 # Qwen4 named special tokens; values define relative order at the end of the vocabulary.

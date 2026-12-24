@@ -26,6 +26,8 @@ SAMPLES = [
     "theorem add_comm (a b : Nat) : a + b = b + a := by\n  exact Nat.add_comm a b\n",
     "<|im_start|>user\nhello<|im_end|>",
     "hyperparameterization tokenization internationalization",
+    "你好，世界！中文标点：；、“”《》　",
+    "A\tB\nC\rD \u00a0E\u3000F",
 ]
 
 

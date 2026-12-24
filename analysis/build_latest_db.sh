@@ -40,4 +40,5 @@ echo "== generated tokenizer and web data =="
 python3 build_selective_tokenizer.py --database "$DATABASE"
 python3 check_selective_tokenizer.py
 python3 ../web/scripts/export-tokens.py --database "$DATABASE"
+python3 ../web/scripts/export-selective-vocab.py
 echo "latest database: $DATABASE"

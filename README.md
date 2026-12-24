@@ -45,12 +45,14 @@ DUCKDB=duckdb ./analysis/build_latest_db.sh
 - `analysis/token-tags.duckdb`
 - `analysis/out/qwen4-selective/`（`vocab.jsonl`、`manifest.json`、`lean4.jsonl`）
 - `web/server/data/tokens.json.gz`
+- `web/public/selective-vocab.json`（分词 Playground 词表快照）
 
 构建结束会运行：
 
 - `analysis/check_schema.py`：标签库结构和不变量检查
 - `analysis/check_tokenizer_gate.py`：对照 Qwen4 原始 tokenizer 的逐 token 门禁
 - `analysis/check_selective_tokenizer.py`：选择性 tokenizer 词表不变量、单 ID 编码、OOV 字节回退、special 和 roundtrip 检查
+- `web/scripts/export-selective-vocab.py`：导出分词 Playground 的词表快照
 
 只重建数据库、手动执行迁移时：
 
@@ -82,11 +84,11 @@ tok.encode("<|im_start|>", allowed_special="all")
 
 这是一个**精确匹配词表 + 256 字节回退**的 tokenizer：编码按最少 token 数分段，解码直接拼接字节；没有 BPE merge ranks 或合并闭包。词表外的 OOV 文本由单字节 token 无损回退。
 
-词表构成（共 **12,746** 个 ID）：
+词表构成（共 **12,814** 个 ID）：
 
-- `source` 层 12,177：6,459 个严格英文单词 canonical token、459 个 Lean 4 目录项中的 177 个源 token、5,425 个单字符汉字、7 个无前导空格 Emoji、166 个单字符日文假名、17 个日文常用标点（去重后并集）
+- `source` 层 12,347：6,459 个严格英文单词 canonical token、459 个 Lean 4 目录项中的 177 个源 token、5,425 个单字符汉字、7 个无前导空格 Emoji、166 个单字符日文假名、111 个单字符标点（中文全角标点如 `，` `：` `；` `“”` `《》`、日文标点及其他文字系统的单字符标点）、12 个单字符空白（空格、换行、Tab、NBSP、全角空格等）、95 个可打印 ASCII 单字符（字母、数字、符号，去重后并集）
 - `extension` 层 282：Lean 4 目录中源词表外的精确 token（33 个仅 surface 变体 + 249 个目录独有）
-- `byte` 层 254：其余单字节回退 token（全部 256 字节均存在，`a`、`I` 由英文选择器命中）
+- `byte` 层 152：其余单字节回退 token（全部 256 字节均存在；可打印 ASCII 与 ASCII 空白控制单字节均已由选择器命中）
 - `special` 层 33：Qwen4 命名特殊 token，位于词表末尾
 
 完整规则与不变量见 [`design/selective-tokenizer.md`](design/selective-tokenizer.md)。
@@ -108,7 +110,7 @@ npm run build
 npm run preview
 ```
 
-页面支持递归 `AND`/`OR`/`NOT` 表达式、按标签/文字系统/ASCII 类/文本/rank 筛选，以及求交、求并和取反分组。详见 [`web/README.md`](web/README.md)。
+页面包含两个视图：**标签浏览器**支持递归 `AND`/`OR`/`NOT` 表达式、按标签/文字系统/ASCII 类/文本/rank 筛选，以及求交、求并和取反分组；**分词 Playground**可输入任意文本，实时查看选择性 tokenizer 的拆分结果、token ID、分层、source rank、选择器/来源与字节，并可切换是否识别 special token。详见 [`web/README.md`](web/README.md)。
 
 ## 数据与证据
 
@@ -126,6 +128,7 @@ python3 analysis/check_schema.py
 python3 analysis/check_tokenizer_gate.py
 python3 analysis/check_selective_tokenizer.py
 python3 analysis/mnn-pocket-0.3b/analyze_tokenizer.py
+python3 web/scripts/export-selective-vocab.py
 ```
 
 形式化证明：

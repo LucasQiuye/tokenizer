@@ -4,7 +4,7 @@ import { orpcPlugin } from "./server/vitePlugin";
 
 export default defineConfig({
   fmt: {
-    ignorePatterns: ["server/data/tokens.json"],
+    ignorePatterns: ["server/data/tokens.json", "public/selective-vocab.json"],
   },
   plugins: [solid(), orpcPlugin()],
 });
