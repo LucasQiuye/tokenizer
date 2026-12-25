@@ -11,6 +11,32 @@ from selective_tokenizer_runtime import SelectiveTokenizer
 REPO = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = REPO / "analysis" / "out" / "qwen4-selective"
 
+ENGLISH_WORD_SUPPLEMENTS = (
+    "i",
+    "char",
+    "fin",
+    "variables",
+    "kernel",
+    "eq",
+    "vars",
+    "sigma",
+    "mod",
+    "option",
+    "Mod",
+    "Char",
+    "Option",
+    "Fin",
+    "Variables",
+    "Kernel",
+    "Eq",
+    "Vars",
+    "Thunk",
+    "Sigma",
+    "Founded",
+    "injection",
+    "binder",
+)
+
 SAMPLES = [
     "",
     "hello world",
@@ -145,6 +171,64 @@ def main() -> None:
                 f"lean4 split entry count mismatch: {lean4_split_checked} != {lean4_summary['split_entries']}"
             )
 
+    english_lowercase_path = output / "english_lowercase.jsonl"
+    english_lowercase_summary = manifest.get("catalogs", {}).get("english_lowercase")
+    english_lowercase_checked = 0
+    if english_lowercase_path.exists():
+        english_lowercase_entries = [
+            json.loads(line)
+            for line in english_lowercase_path.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        if (
+            english_lowercase_summary is not None
+            and len(english_lowercase_entries) != english_lowercase_summary["entries"]
+        ):
+            raise SystemExit(
+                f"english_lowercase entry count mismatch: {len(english_lowercase_entries)} != "
+                f"{english_lowercase_summary['entries']}"
+            )
+        if (
+            english_lowercase_summary is not None
+            and english_lowercase_summary["extension_tokens"]
+            != english_lowercase_summary["entries"]
+        ):
+            raise SystemExit("english_lowercase catalog contains non-extension tokens")
+        for entry in english_lowercase_entries:
+            text = entry["text"]
+            token_id = entry["id"]
+            if entry["split"] or token_id is None or not 0 <= token_id < len(rows):
+                raise SystemExit(f"invalid english_lowercase entry: {text!r}")
+            row = rows[token_id]
+            if row["text"] != text or tokenizer.encode(text) != [token_id]:
+                raise SystemExit(f"english_lowercase entry is not a single id: {text!r}")
+            if row["tier"] != "extension" or row["origin"] != "catalog:english_lowercase":
+                raise SystemExit(f"english_lowercase entry has wrong tier/origin: {text!r}")
+            if row["protected"]:
+                raise SystemExit(f"english_lowercase entry should not be protected: {text!r}")
+            if "strict_english_word" not in row["selectors"]:
+                raise SystemExit(f"english_lowercase entry lacks strict selector: {text!r}")
+            english_lowercase_checked += 1
+
+    by_text = {row["text"]: row for row in rows if row["text"] is not None}
+    for text in ENGLISH_WORD_SUPPLEMENTS:
+        row = by_text.get(text)
+        if row is None or "strict_english_word" not in row["selectors"]:
+            raise SystemExit(f"missing English word supplement: {text!r}")
+
+    for row in rows:
+        text = row["text"]
+        if (
+            text is not None
+            and "strict_english_word" in row["selectors"]
+            and "A" <= text[0] <= "Z"
+        ):
+            lower_row = by_text.get(text.lower())
+            if lower_row is None or "strict_english_word" not in lower_row["selectors"]:
+                raise SystemExit(
+                    f"uppercase English word lacks lowercase counterpart: {text!r}"
+                )
+
     for sample in SAMPLES:
         ids = tokenizer.encode(sample)
         decoded = tokenizer.decode(ids)
@@ -166,6 +250,7 @@ def main() -> None:
     print(f"vocabulary tokens checked as single ids: {ordinary_checked:,}")
     print(f"protected tokens checked: {protected_checked:,}")
     print(f"lean4 catalog entries checked: {lean4_checked:,} (split: {lean4_split_checked:,})")
+    print(f"english lowercase catalog entries checked: {english_lowercase_checked:,}")
     print(f"special tokens checked: {special_checked}")
     print("PASS")
 

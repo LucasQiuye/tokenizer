@@ -1,16 +1,16 @@
 # DuckDB 语义标签覆盖率
 
-**状态** v7.4
+**状态** v7.5
 
-语义覆盖以 `semantic_coverage` 视图为准：可语义判定的 token 为 `base.mixed`、`base.letter`、`base.han_ideograph`，共 **244,331** 个；其中 **131,811** 个有至少一个非派生语义标签，覆盖率 **53.95%**，共有 **363,443** 条非派生的打标关联。
+语义覆盖以 `semantic_coverage` 视图为准：可语义判定的 token 为 `base.mixed`、`base.letter`、`base.han_ideograph`，共 **244,331** 个；其中 **131,814** 个有至少一个非派生语义标签，覆盖率 **53.95%**，共有 **363,496** 条非派生的打标关联。
 
-分母排除了标点、空白、符号、数字、组合标记、字节片段和特殊 token；这些 token 不是词义单位。若仍按全部普通 token 248,044 计算，比率为 53.10%，但不再作为主指标。
+分母排除了标点、空白、符号、数字、组合标记、字节片段和特殊 token；这些 token 不是词义单位。若仍按全部普通 token 248,044 计算，比率为 53.14%，但不再作为主指标。
 
 | 维度 | 去重命中 |
 | --- | ---: |
-| 人类语言 | 82,395 |
-| 词形 | 137,509 |
-| 词性 | 42,636 |
+| 人类语言 | 82,401 |
+| 词形 | 137,511 |
+| 词性 | 42,637 |
 | 操作符 | 154 |
 | 实体 | 1,533 |
 | 词汇构成 | 402 |
@@ -21,6 +21,8 @@
 | 中文标点 | 104 |
 
 v5 增加复合词分解、短语标签和活动复合词；v6 将 `programming.*` 扩展到 138 个标签，并按 tokenizer 词表的语言名称/别名/语法关键字赋 2210 条关联、覆盖 1017 个 token。v6.3 将 53,598 个高置信前导空白 ASCII 子词片段标为 `form.word_fragment`；v6.6 再按系统词典边界补 646 个 `base.letter` 子词片段；v6.7 用中国行政区划名录补 36 个行政区划实体；v6.8 用国务院、国资委、中科院名录给 26 个现有 token 补政府/央企/研究机构标签。v7.0 把 560 个泛化中文变体按 CC-CEDICT 优先级回填到 `hans`/`hant`；用英文功能词、WordNet 屈折表和系统词典补 8,472 个 `language.en` token；新增 `punctuation.cjk` 派生标签覆盖 104 个纯中文标点 token。v7.1 新增 `language.en.word`，用功能词、WordNet 屈折例外和 WordNet 义项计数标记 22,206 个合法英文单词，与宽 `language.en` 的 39,658 个 token 区分。v7.2 新增 `lean4` 维度；v7.3 补入乘法符号 `×`；v7.4 新增 `lean4.math` 数学符号分组。当前 459 个 Lean 4 目录 token 中 210 个为 Qwen4 原生、249 个为补充目录；422 个 Qwen4 token 获得 456 条 `lean4.*` 关联，并同时补 `programming.lean`。`semantic_coverage` 视图返回 `eligible_tokens`、`covered_tokens`、`links` 和 `coverage_rate`。逐标签的直接命中和子类展开见 `tag_coverage` 视图：
+
+v7.5 为大小写配对和 Lean 4 大写 token 补充 `language.en.word`，并为 `i` 及其空白变体补齐 `language.en`、`form.complete_word`、`language.en.length.1`；非派生关联增至 363,496，覆盖 131,814 个 token。
 
 ```sql
 SELECT dimension_id, tag_id, label_zh, assignable,

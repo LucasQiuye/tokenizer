@@ -298,7 +298,7 @@ python3 check_schema.py
 19. 用 CC-CEDICT 的变体优先级把 560 个 `language.zh.undetermined` 重新分配到 `hans`/`hant`，保留 5 个真正简繁冲突的单字。
 20. 用英文功能词、WordNet 屈折表和系统词典补 8,472 个英文 token；按 `source_rank` 门槛筛选常见词，删除对应的 `form.word_fragment`。
 21. 新增 `punctuation` 维度和派生标签 `punctuation.cjk`，覆盖 104 个纯中文标点 token。
-22. 新增 `language.en.word` 子标签，用功能词、WordNet 屈折例外和 WordNet 义项计数标记 22,206 个合法英文单词。
+22. 新增 `language.en.word` 子标签，用功能词、WordNet 屈折例外和 WordNet 义项计数标记 22,206 个合法英文单词（后续 30 号迁移补充到 22,250）。
 23. 重新生成 v2 检查结果。
 
 ## 验收指标
@@ -314,12 +314,12 @@ python3 check_schema.py
 | 证据缺 `source`/`locator` | 29,107 | 0 |
 | `proper_noun` 与 `entity` 重复 | 1,469/1,469 | 已删除 |
 | `fragment ∩ complete_word` | 624 | 0 |
-| `language.en` token | 30,377 | 39,658 |
-| `language.en.word` token | 0 | 22,206 |
+| `language.en` token | 30,377 | 39,661 |
+| `language.en.word` token | 0 | 22,250 |
 | `form.word_fragment` | 54,244 | 46,075 |
 | `language.zh.undetermined` | 565 | 5 |
 | `punctuation.cjk` token | 0 | 104 |
-| 语义覆盖率（`semantic_coverage`） | 30.69% | 53.91% |
+| 语义覆盖率（`semantic_coverage`） | 30.69% | 53.95% |
 
 ## 风险与取舍
 

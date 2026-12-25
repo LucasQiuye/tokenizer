@@ -100,3 +100,17 @@ v2 的复合词/短语 PDCA 见 [design/compound-phrases.md](../design/compound-
 结果：`language.en` 39,658 个，其中 `language.en.word` 22,206 个，17,452 个有英文证据但不是合法词。新增 22,603 条证据行；语义覆盖率不变（53.91%），非派生关联从 340,349 增至 362,555。
 
 证明：新增 `formalization/EnglishWordClassification.lean`，证明 `Valid` 必须来自三类证据之一，`Partial → ¬ Valid`，并给出 `the`/`dog`/`run`/`ion`/`ate` 与 `er`/`le`/`ar`/`al`/`ing`/`ent`/`com`/`per` 的正反例。Schema 门禁 132/132，Lean 9/9。
+
+
+## v7.5 英文大小写配对补充
+
+30 号迁移为 21 个 canonical source token 及 23 个空白变体补 `language.en.word`：`i`、`char`、`fin`、`variables`、`kernel`、`eq`、`vars`、`sigma`、`mod`、`option`，以及 Lean 4 大写 token `Mod`、`Char`、`Option`、`Fin`、`Variables`、`Kernel`、`Eq`、`Vars`、`Thunk`、`Sigma`、`Founded`。其中 `i` 及其两个空白变体同时补 `language.en`、`form.complete_word`、`language.en.length.1`；`injection`、`binder` 是 Qwen4 词表外的 Lean 4 extension，由选择性词表的 `strict_english_word` 选择器显式纳入。
+
+结果：`language.en` 39,661 个，`language.en.word` 22,250 个（22,647 条证据行），17,411 个有英文证据但不是合法词。语义覆盖变为 131,814 / 244,331 = 53.95%，非派生关联 363,496 条；Schema 门禁 181/181，选择性 tokenizer 总 ID 12,760（`strict_english_word` 6,482）。
+
+
+## v7.6 英文小写补充词表
+
+31 号迁移新增派生目录 `english_lowercase_tokens`：对 475 个没有 Qwen4 源小写配对的 `language.en.word` 大写 token 生成小写形式（含 `referred`、`implied`、`gop`、`trod` 等），不写入 `tokens` / `token_tags`。选择性配置新增非 protected 的 `english_lowercase` catalog，并以 `catalog` 条件纳入 `strict_english_word`。
+
+结果：选择性 tokenizer 总 ID 13,235（source 12,392 + extension 658 + byte 152 + special 33）；`strict_english_word` 6,957；extension 658 = Lean 4 目录 183 + 英文小写 475；protected 339。所有大写开头的 `strict_english_word` token 都有小写 counterpart。`check_selective_tokenizer.py` PASS。

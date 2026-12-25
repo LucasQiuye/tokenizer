@@ -534,10 +534,10 @@ def main() -> None:
                 for line in lean4_path.read_text(encoding="utf-8").splitlines()
                 if line.strip()
             ]
-        lean4_extensions = [
+        catalog_extensions = [
             row["text"]
             for row in selective.rows
-            if row["origin"] in ("catalog:lean4", "catalog:lean4:piece")
+            if row["tier"] == "extension"
         ]
         lean4_dense = "theorem add_comm (a b : Nat) : a + b = b + a := by\n  exact Nat.add_comm a b\n#check_assertions linter.unusedVariables linter.unreachableTactic\n@[simp, implemented_by] noncomputable def foo := maxHeartbeats 400000\n#show_deprecated_modules register_tactic_tag wellFoundedRelation\n"
         print("\n[comparison with our tokenizers]")
@@ -546,7 +546,7 @@ def main() -> None:
             ("total ids", 248320, selective.n_vocab, len(tokenizer.vocab) + len(tokenizer.added)),
             ("base tokens", len(qwen4_tokens), len(selective_tokens), len(tokenizer.vocab)),
             ("named specials", 33, len(selective.special_tokens), len(tokenizer.added)),
-            ("reserved / catalog", 243, len(lean4_extensions), 0),
+            ("reserved / catalog", 243, len(catalog_extensions), 0),
             ("non-byte / merges", len(qwen4_tokens) - 256, len(selective_tokens) - 256, len(tokenizer.merges)),
             ("single Han", len(qwen4_profile["single_han"]), len(selective_profile["single_han"]), len(pocket_profile["single_han"])),
             ("multi Han", qwen4_profile["multi_han"], selective_profile["multi_han"], pocket_profile["multi_han"]),

@@ -2,7 +2,7 @@
 
 Qwen4 tokenizer 的固定词表语义标签库、可复现的 DuckDB 构建流程，以及从 Qwen4 词表派生的小型选择性 tokenizer。
 
-本项目不修改 Qwen4 原始词表：标签库 token 只能来自 vendored Qwen4 tokenizer；选择性 tokenizer 额外提供显式的 `extension` 层，用于物化源词表外的目录项（如 Lean 4 目录）。
+本项目不修改 Qwen4 原始词表：标签库 token 只能来自 vendored Qwen4 tokenizer；选择性 tokenizer 额外提供显式的 `extension` 层，用于物化源词表外的目录项（如 Lean 4 目录、英文小写补充词）。
 
 ## 内容
 
@@ -43,7 +43,7 @@ DUCKDB=duckdb ./analysis/build_latest_db.sh
 构建产物：
 
 - `analysis/token-tags.duckdb`
-- `analysis/out/qwen4-selective/`（`vocab.jsonl`、`manifest.json`、`lean4.jsonl`）
+- `analysis/out/qwen4-selective/`（`vocab.jsonl`、`manifest.json`、`lean4.jsonl`、`english_lowercase.jsonl`）
 - `web/server/data/tokens.json.gz`
 - `web/public/selective-vocab.json`（分词 Playground 词表快照）
 
@@ -51,7 +51,7 @@ DUCKDB=duckdb ./analysis/build_latest_db.sh
 
 - `analysis/check_schema.py`：标签库结构和不变量检查
 - `analysis/check_tokenizer_gate.py`：对照 Qwen4 原始 tokenizer 的逐 token 门禁
-- `analysis/check_selective_tokenizer.py`：选择性 tokenizer 词表不变量、单 ID 编码、OOV 字节回退、special、Lean 4 目录拆分记录和 roundtrip 检查
+- `analysis/check_selective_tokenizer.py`：选择性 tokenizer 词表不变量、单 ID 编码、OOV 字节回退、special、Lean 4 / 英文小写目录记录和 roundtrip 检查
 - `web/scripts/export-selective-vocab.py`：导出分词 Playground 的词表快照
 
 只重建数据库、手动执行迁移时：
@@ -88,10 +88,10 @@ tok.encode("<|im_start|>", allowed_special="all")
 
 这是一个**精确匹配词表 + 256 字节回退**的 tokenizer：编码按最少 token 数分段，解码直接拼接字节；没有 BPE merge ranks 或合并闭包。词表外的 OOV 文本由单字节 token 无损回退。Lean 4 目录的复合项按 `camel_words` 拆成词/符号 piece（snake_case、点号、前缀、camelCase），纯词、单字符与纯符号运算符保持整 token。
 
-词表构成（共 **12,753** 个 ID）：
+词表构成（共 **13,235** 个 ID）：
 
-- `source` 层 12,385：6,459 个严格英文单词 canonical token、Lean 4 目录相关的源 token（175 个未拆分目录项 + 141 个拆分后复用的 piece，去重）、5,425 个单字符汉字、7 个无前导空格 Emoji、166 个单字符日文假名、111 个单字符标点（中文全角标点如 `，` `：` `；` `“”` `《》`、日文标点及其他文字系统的单字符标点）、12 个单字符空白（空格、换行、Tab、NBSP、全角空格等）、95 个可打印 ASCII 单字符（字母、数字、符号，去重后并集）
-- `extension` 层 183：Lean 4 目录扩展（164 个未拆分精确项 + 19 个新增 piece token）
+- `source` 层 12,392：6,480 个严格英文单词 canonical token、Lean 4 目录相关的源 token（175 个未拆分目录项 + 141 个拆分后复用的 piece，去重）、5,425 个单字符汉字、7 个无前导空格 Emoji、166 个单字符日文假名、111 个单字符标点（中文全角标点如 `，` `：` `；` `“”` `《》`、日文标点及其他文字系统的单字符标点）、12 个单字符空白（空格、换行、Tab、NBSP、全角空格等）、95 个可打印 ASCII 单字符（字母、数字、符号，去重后并集）
+- `extension` 层 658：Lean 4 目录扩展 183（164 个未拆分精确项 + 19 个新增 piece token）+ 英文小写补充词表 475（无源小写配对的 `language.en.word` 大写 token 的小写形式）
 - `byte` 层 152：其余单字节回退 token（全部 256 字节均存在；可打印 ASCII 与 ASCII 空白控制单字节均已由选择器命中）
 - `special` 层 33：Qwen4 命名特殊 token，位于词表末尾
 
@@ -125,7 +125,7 @@ npm run preview
 - DuckDB 表结构、视图、迁移和校验见 [`design/tag-database.md`](design/tag-database.md)。
 - 当前语义覆盖率和剩余缺口见 [`analysis/semantic-coverage.md`](analysis/semantic-coverage.md)。
 
-外部词典和名录只用于标签库中已有 token 的证据，不新增标签库 token。数据库由源码和固定输入生成，不提交构建产物。选择性 tokenizer 的 Lean 4 目录扩展是独立的派生层（`extension`），只存在于选择性词表产物中。
+外部词典和名录只用于标签库中已有 token 的证据，不新增标签库 token。数据库由源码和固定输入生成，不提交构建产物。选择性 tokenizer 的目录扩展（Lean 4 目录、英文小写配对）是独立的派生层（`extension`），只存在于选择性词表产物中。
 
 ## 校验
 

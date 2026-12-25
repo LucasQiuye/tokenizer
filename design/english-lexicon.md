@@ -1,7 +1,7 @@
 # 英文词典扩展
 
-**状态** v7.1 已实施  
-**迁移** [23-english-lexicon.sql](../analysis/migrate-v2/23-english-lexicon.sql) · [25-english-word.sql](../analysis/migrate-v2/25-english-word.sql)  
+**状态** v7.5 已实施  
+**迁移** [23-english-lexicon.sql](../analysis/migrate-v2/23-english-lexicon.sql) · [25-english-word.sql](../analysis/migrate-v2/25-english-word.sql) · [30-english-word-supplement.sql](../analysis/migrate-v2/30-english-word-supplement.sql)  
 **实际库** [token-tags.duckdb](../analysis/token-tags.duckdb)
 
 本方案补 `language.en` 与 `form.complete_word`，并删除对应的 `form.word_fragment`。词频门槛直接使用 Qwen tokenizer 的 `source_rank`，不引入外部频率语料。
@@ -61,10 +61,21 @@ language
 
 | 项 | 数量 |
 | --- | ---: |
-| `language.en` token | 39,658 |
-| `language.en.word` token | 22,206 |
-| 有英文证据但不是合法词 | 17,452 |
-| `language.en.word` 证据行 | 22,603 |
+| `language.en` token | 39,661 |
+| `language.en.word` token | 22,250 |
+| 有英文证据但不是合法词 | 17,411 |
+| `language.en.word` 证据行 | 22,647 |
+
+### 大小写与 Lean 4 补充
+
+30 号迁移补齐大小写配对和 Lean 4 大写 token 的 `language.en.word` 关联，共 21 个 canonical token 及 23 个空白变体：
+
+- 小写形式：`i`、`char`、`fin`、`variables`、`kernel`、`eq`、`vars`、`sigma`、`mod`、`option`
+- 首字母大写 / Lean 4 类型：`Mod`、`Char`、`Option`、`Fin`、`Variables`、`Kernel`、`Eq`、`Vars`、`Thunk`、`Sigma`、`Founded`
+
+其中 `i` 及其两个空白变体原来没有任何英文标签，迁移同时补上 `language.en`、`form.complete_word` 和 `language.en.length.1`。`injection`、`binder` 是 Qwen4 词表外的 Lean 4 extension，无法写入 `token_tags`，由 `configs/qwen4-selective.toml` 的 `strict_english_word` 选择器显式列出。补充证据统一记为 `manual_english_word_supplement_v1` / `english_word_case_variant_supplement`。
+
+选择性词表侧，31 号迁移的 `english_lowercase_tokens` 目录为剩余 475 个没有 Qwen4 源小写形式的大写 `language.en.word` token 物化小写 extension（不写入 `tokens` / `token_tags`），由 `english_lowercase` catalog 和 `strict_english_word` 选择器纳入词表。
 
 典型反例（只有宽 `language.en`，没有 `language.en.word`）：
 
@@ -91,8 +102,8 @@ the, dog, run, ion, ate, children, went
 | 规则新增英文 token | 8,472 |
 | 新增 `language.en` 关联（含空白变体闭包） | 9,281 |
 | 新增 `form.complete_word` 关联 | 8,568 |
-| `language.en` token | 39,658 |
-| `form.complete_word` token | 51,204 |
+| `language.en` token | 39,661 |
+| `form.complete_word` token | 51,208 |
 | 纯字母 token | 104,164 |
 | 纯字母 `form.word_fragment` | 45,756 |
 | 纯字母无任何非派生语义标签 | 16,513 |

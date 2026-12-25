@@ -12,9 +12,10 @@ tokenizer_sha256 = "0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda
 byte_fallback = "all_256"
 
 # Catalog selectors match by exact UTF-8 bytes. Materialized catalog strings
-# that do not exist in the source vocabulary become protected extension tokens.
-# `split = "camel_words"` decomposes compound catalog strings into word/symbol
-# pieces (snake_case, dots, prefixes, camelCase); pieces are not protected.
+# that do not exist in the source vocabulary become extension tokens;
+# `protected = true` additionally marks them as protected. `split =
+# "camel_words"` decomposes compound catalog strings into word/symbol pieces
+# (snake_case, dots, prefixes, camelCase); pieces are not protected.
 [[catalogs]]
 id = "lean4"
 table = "lean4_tokens"
@@ -27,21 +28,35 @@ materialize = true
 protected = true
 split = "camel_words"
 
+# Lowercase counterparts of uppercase `language.en.word` source tokens that
+# have no lowercase token in Qwen4. They are normal (non-protected) lexicon
+# entries in the extension layer.
+[[catalogs]]
+id = "english_lowercase"
+table = "english_lowercase_tokens"
+text_column = "token_text"
+origin_column = "origin"
+materialize = true
+protected = false
+
 # A selector is a predicate over one token (bytes, decoded text, tags, catalogs).
 # Selectors only decide membership; every matching selector is recorded as provenance.
 [[selectors]]
 id = "strict_english_word"
 label = "严格英文单词"
 
-[[selectors.match.and]]
-atom = "tag"
-tag = "language.en.word"
-
-[[selectors.match.and]]
-not = { atom = "tag", tag = "form.leading_space" }
-
-[[selectors.match.and]]
-not = { atom = "tag", tag = "form.trailing_space" }
+# Source tokens use the language.en.word tag. Lean 4 catalog extensions are
+# not Qwen4 tokens and have no tag rows, so include their lowercase
+# counterparts explicitly; English lowercase extensions come from their catalog.
+match = { or = [
+  { and = [
+    { atom = "tag", tag = "language.en.word" },
+    { not = { atom = "tag", tag = "form.leading_space" } },
+    { not = { atom = "tag", tag = "form.trailing_space" } },
+  ] },
+  { atom = "catalog", catalog = "english_lowercase" },
+  { atom = "text_in", texts = ["injection", "binder"] },
+] }
 
 [[selectors]]
 id = "lean4_independent"

@@ -1,6 +1,6 @@
 # 选择性小词表 Tokenizer 设计（精确词表模型）
 
-**状态** v2.0 已实现并生成
+**状态** v2.1 已实现并生成
 **模型** 精确匹配词表 + 256 字节回退；编码为最少 token 分段，解码为拼接字节
 **配置** [qwen4-selective.toml](../configs/qwen4-selective.toml) · **构建** [build_selective_tokenizer.py](../analysis/build_selective_tokenizer.py) · **运行** [selective_tokenizer_runtime.py](../analysis/selective_tokenizer_runtime.py)
 
@@ -52,6 +52,8 @@ Expr := { and = [Expr...] }
 
 `char_len`、`cp_in`、`unicode`、`text_in` 只在严格 UTF-8 解码成功时成立；`tag` 查询标签库；`catalog` 按 UTF-8 字节精确匹配目录项。
 
+`strict_english_word` 对源 token 使用 `language.en.word` 标签；`english_lowercase` 目录物化的 475 个小写补充 token 由 `catalog` 条件纳入；Lean 4 目录 extension token `injection`、`binder` 没有标签行，由该选择器通过 `text_in` 显式纳入。
+
 `ascii_single`、`zh_hans_single` 这类对最终集合贡献为 0 的条件不是选择器（256 字节无条件存在，简体单字是全部单汉字的子集）。
 
 ### 2.3 目录与扩展
@@ -75,6 +77,8 @@ split = "camel_words"
 - 只有未拆分的目录成员在 `protected = true` 时受保护，编码时不可被分段边界切穿；拆分出的 piece 不 protected。
 
 Lean 4 目录共 459 项：339 项保持精确单 token（175 项命中源 token，164 项物化为 extension，全部 protected）；120 个复合项拆成 371 个 piece（166 个唯一 token：141 个复用源词表，25 个为 extension，其中 19 个是新增 piece）。
+
+英文小写目录 `english_lowercase` 共 475 项，来自迁移 31 的 `english_lowercase_tokens` 表：它们是无源小写配对的 `language.en.word` 大写 token 的小写形式，全部物化为非 protected 的 extension token，并由 `strict_english_word` 的 `catalog` 条件纳入。配置为 `materialize = true`、`protected = false`、不拆分。
 
 ### 2.4 特殊 token
 
@@ -119,6 +123,7 @@ encode(text, allowed_special=()):
 | `vocab.jsonl` | 唯一事实源。每行：`id`、`bytes_hex`、`text`、`tier`、`source_id`、`source_rank`、`selectors`、`reasons`、`origin`、`protected` |
 | `manifest.json` | 配置摘要、源文件哈希、选择器计数、分层计数、目录统计、protected 数、special 映射 |
 | `lean4.jsonl` | Lean 4 目录项记录：未拆分项含 `id`、`roles`、`origin`、`extension`、`protected`、`split=false`；拆分项 `id=null`、`split=true`、`pieces` 为 `{text,id}` 列表 |
+| `english_lowercase.jsonl` | 英文小写目录项记录：每项含 `text`、`origin`、`id`、`source_id`、`source_rank`、`extension`、`protected`、`split=false` |
 
 不再生成 `tiktoken.model` / `runtime.json`：精确词表没有 merge ranks，运行时直接读取 `vocab.jsonl`。
 
@@ -128,7 +133,7 @@ encode(text, allowed_special=()):
 
 | 项 | 数量 |
 | --- | ---: |
-| `strict_english_word` | 6,459 |
+| `strict_english_word` | 6,957 |
 | `lean4_independent` | 471（339 个未拆分目录项 + 166 个唯一 piece，去重） |
 | `han_single` | 5,425 |
 | `emoji_presentation` | 7 |
@@ -136,13 +141,13 @@ encode(text, allowed_special=()):
 | `single_punctuation`（`char_len = 1` 且 `base.punctuation`，另含 `～`、`々`） | 111 |
 | `single_whitespace`（`char_len = 1` 且 `base.whitespace`） | 12 |
 | `ascii_printable_single`（`char_len = 1` 且 `ascii.printable`） | 95 |
-| 选择器并集 | 12,568（12,385 源 + 183 扩展） |
+| 选择器并集 | 13,050（12,392 源 + 658 扩展） |
 | 字节回退补入 | 152（95 个可打印 ASCII 与 9 个 ASCII 空白控制单字节已由选择器命中） |
-| `source` 层 | 12,385 |
-| `extension` 层 | 183 |
+| `source` 层 | 12,392 |
+| `extension` 层 | 658 |
 | `byte` 层 | 152 |
 | `special` 层 | 33 |
-| **总 ID** | **12,753** |
+| **总 ID** | **13,235** |
 | protected token | 339 |
 
 与旧 BPE 方案相比，成员集合在旧版基础上增加 66 个单字符标点、2 个多字节单字符空白 token（NBSP、全角空格），并执行 Lean 4 目录拆分：移除 120 个复合项（118 extension + 2 源 token），新增 19 个 piece extension 与 40 个此前未入选的源 piece；删除了 4,773 个 BPE 合并闭包依赖 token。
@@ -155,6 +160,7 @@ encode(text, allowed_special=()):
 - 256 个单字节全在，且单 ID 解码为对应字节；
 - 所有 valid UTF-8 词表 token 自身编码为单个 ID；protected token 计数一致；
 - `lean4.jsonl` 中未拆分项为单 ID 且 protected，拆分项不在词表内、pieces 拼接还原原文且 piece id 解码一致；
+- `english_lowercase.jsonl` 中 475 项均为非 protected 的 extension 单 ID，且由 `strict_english_word` 选中；所有大写开头的 `strict_english_word` token 都有小写 counterpart；
 - 每个 special 在 `allowed_special="all"` 下单 ID 编码，默认编码不泄漏为 special，decode 往返成立；
 - 多语言、换行、Emoji、Lean 4、OOV 文本、special 样例往返通过；
 - 输出目录不存在旧 BPE 产物（`tiktoken.model`、`runtime.json`）。

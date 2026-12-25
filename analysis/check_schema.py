@@ -131,6 +131,18 @@ SCHEMA = {
         "primary_key": ["token_text", "token_id"],
         "unique": [],
     },
+    "english_lowercase_tokens": {
+        "columns": [
+            ("token_text", "VARCHAR", False),
+            ("origin", "VARCHAR", False),
+            ("source_id", "VARCHAR", False),
+            ("source", "VARCHAR", False),
+            ("locator", "VARCHAR", False),
+            ("details", "JSON", False),
+        ],
+        "primary_key": ["token_text"],
+        "unique": [],
+    },
     "trim_tokens": {
         "columns": [
             ("trim_id", "INTEGER", False),
@@ -766,6 +778,7 @@ def data_results(con: duckdb.DuckDBPyConnection) -> list[Result]:
         ("tag_evidence", "scope", ALLOWED_SCOPES),
         ("token_reviews", "status", ALLOWED_REVIEW_STATUSES),
         ("lean4_tokens", "origin", ALLOWED_ORIGINS),
+        ("english_lowercase_tokens", "origin", ALLOWED_ORIGINS),
         ("lean4_token_matches", "match_kind", ALLOWED_MATCH_KINDS),
         ("trim_token_variants", "match_kind", ALLOWED_MATCH_KINDS),
         ("trim_tokens", "canonical_kind", ALLOWED_CANONICAL_KINDS),

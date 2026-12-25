@@ -4,7 +4,7 @@
   "algorithm": "exact_lexicon",
   "config": {
     "file": "configs/qwen4-selective.toml",
-    "sha256": "bd597a6acaa4a44f111cc1890c35bec751ad499debb2a19d1410946329b63d1d"
+    "sha256": "e6474b61f0447f60ec8c345f806efd1154387a13c6e917213f7dacdfd298c733"
   },
   "source": {
     "repo_id": "Qwen/Qwen4-35B-A3B",
@@ -14,7 +14,7 @@
     "database": "analysis/token-tags.duckdb"
   },
   "selectors": {
-    "strict_english_word": 6459,
+    "strict_english_word": 6957,
     "lean4_independent": 471,
     "han_single": 5425,
     "emoji_presentation": 7,
@@ -23,14 +23,14 @@
     "single_whitespace": 12,
     "ascii_printable_single": 95
   },
-  "selector_union": 12568,
+  "selector_union": 13050,
   "tiers": {
-    "source": 12385,
-    "extension": 183,
+    "source": 12392,
+    "extension": 658,
     "byte": 152,
     "special": 33
   },
-  "total_tokens": 12753,
+  "total_tokens": 13235,
   "protected_tokens": 339,
   "catalogs": {
     "lean4": {
@@ -41,45 +41,55 @@
       "piece_tokens": 166,
       "piece_source_tokens": 141,
       "piece_extension_tokens": 25
+    },
+    "english_lowercase": {
+      "entries": 475,
+      "source_tokens": 0,
+      "extension_tokens": 475,
+      "split_entries": 0,
+      "piece_tokens": 0,
+      "piece_source_tokens": 0,
+      "piece_extension_tokens": 0
     }
   },
   "special_tokens": {
-    "<|endoftext|>": 12720,
-    "<|im_start|>": 12721,
-    "<|im_end|>": 12722,
-    "<|object_ref_start|>": 12723,
-    "<|object_ref_end|>": 12724,
-    "<|box_start|>": 12725,
-    "<|box_end|>": 12726,
-    "<|quad_start|>": 12727,
-    "<|quad_end|>": 12728,
-    "<|vision_start|>": 12729,
-    "<|vision_end|>": 12730,
-    "<|vision_pad|>": 12731,
-    "<|image_pad|>": 12732,
-    "<|video_pad|>": 12733,
-    "<tool_call>": 12734,
-    "</tool_call>": 12735,
-    "<|fim_prefix|>": 12736,
-    "<|fim_middle|>": 12737,
-    "<|fim_suffix|>": 12738,
-    "<|fim_pad|>": 12739,
-    "<|repo_name|>": 12740,
-    "<|file_sep|>": 12741,
-    "<tool_response>": 12742,
-    "</tool_response>": 12743,
-    "<think>": 12744,
-    "</think>": 12745,
-    "<|audio_start|>": 12746,
-    "<|audio_end|>": 12747,
-    "<tts_pad>": 12748,
-    "<tts_text_bos>": 12749,
-    "<tts_text_eod>": 12750,
-    "<tts_text_bos_single>": 12751,
-    "<|audio_pad|>": 12752
+    "<|endoftext|>": 13202,
+    "<|im_start|>": 13203,
+    "<|im_end|>": 13204,
+    "<|object_ref_start|>": 13205,
+    "<|object_ref_end|>": 13206,
+    "<|box_start|>": 13207,
+    "<|box_end|>": 13208,
+    "<|quad_start|>": 13209,
+    "<|quad_end|>": 13210,
+    "<|vision_start|>": 13211,
+    "<|vision_end|>": 13212,
+    "<|vision_pad|>": 13213,
+    "<|image_pad|>": 13214,
+    "<|video_pad|>": 13215,
+    "<tool_call>": 13216,
+    "</tool_call>": 13217,
+    "<|fim_prefix|>": 13218,
+    "<|fim_middle|>": 13219,
+    "<|fim_suffix|>": 13220,
+    "<|fim_pad|>": 13221,
+    "<|repo_name|>": 13222,
+    "<|file_sep|>": 13223,
+    "<tool_response>": 13224,
+    "</tool_response>": 13225,
+    "<think>": 13226,
+    "</think>": 13227,
+    "<|audio_start|>": 13228,
+    "<|audio_end|>": 13229,
+    "<tts_pad>": 13230,
+    "<tts_text_bos>": 13231,
+    "<tts_text_eod>": 13232,
+    "<tts_text_bos_single>": 13233,
+    "<|audio_pad|>": 13234
   },
   "outputs": {
     "vocab": "analysis/out/qwen4-selective/vocab.jsonl",
-    "lean4": "analysis/out/qwen4-selective/lean4.jsonl"
+    "lean4": "analysis/out/qwen4-selective/lean4.jsonl",
+    "english_lowercase": "analysis/out/qwen4-selective/english_lowercase.jsonl"
   }
 }

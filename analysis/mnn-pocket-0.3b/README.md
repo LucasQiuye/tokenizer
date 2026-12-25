@@ -9,7 +9,7 @@
 - 词表是 **Qwen3-0.6B tokenizer 的 43% 裁剪版**，不是重新训练的 BPE：65,510 个基础 token、65,254 条 merge 和 26 个 added token 全部逐项存在于 Qwen3 词表，merge 相对顺序不变，仅重新打包 ID。
 - 裁剪按类别的保留率极不均衡：汉字 52.1%、字母 37.3%、标点 45.8%，但 **符号只剩 6.5%**、emoji 单 token 从 1,255 降到 13。这是端侧词表的取舍：保常用中英词，牺牲稀有字符和表情。
 - 常见中英文文本的压缩率与 Qwen3 完全相同；JSON 多 6.9% token，Emoji 多 38.1%，GB2312 二级汉字单字平均 **1.965 token**（Qwen3 为 1.04）。
-- 与我们的词表相比：Qwen4（248k）压缩上限最高但 896 维 embedding 要 222.5M 参数；选择性 v2（12.8k）embedding 仅 11.4M，Lean 4 459 个目录串中 339 个保持单 token（120 个复合项拆成 piece），但通用文本需要 559 token（MNN 为 297）。MNN 的 65k 是端侧通用模型的折中。
+- 与我们的词表相比：Qwen4（248k）压缩上限最高但 896 维 embedding 要 222.5M 参数；选择性 v2（13.2k）embedding 仅 11.9M，Lean 4 459 个目录串中 339 个保持单 token（120 个复合项拆成 piece），但通用文本需要 559 token（MNN 为 297）。MNN 的 65k 是端侧通用模型的折中。
 - 26 个特殊 token 与 Qwen3 一致（比 Qwen4 少 7 个 audio/tts）；无 BOS/UNK，`pad=<|endoftext|>`，`eos=<|im_end|>`，其中 12 个 added token 标记为 `special=false`。
 - 配置缺陷：`model_max_length=1,010,000`，而实际位置编码只有 40,960；`use_cache=false`。
 
@@ -152,10 +152,10 @@ Emoji 是最大的退化点：emoji-only token 仅 13 个（Qwen3 为 1,255）�
 
 | 项 | Qwen4 | 选择性 v2 | MNN-Pocket |
 | --- | ---: | ---: | ---: |
-| 总 ID | 248,320 | 12,753 | 65,536 |
-| 非 special token | 248,044 | 12,720 | 65,510 |
+| 总 ID | 248,320 | 13,235 | 65,536 |
+| 非 special token | 248,044 | 13,202 | 65,510 |
 | 命名特殊 token | 33 | 33 | 26 |
-| 保留槽 / catalog extension | 243 保留 | 183 extension | 0 |
+| 保留槽 / catalog extension | 243 保留 | 658 extension | 0 |
 | merge ranks | 247,788 | 0 | 65,254 |
 | 单汉字 token | 5,425 | 5,425 | 3,253 |
 | 多汉字 token | 48,001 | 0 | 9,971 |
@@ -172,9 +172,9 @@ Emoji 是最大的退化点：emoji-only token 仅 13 个（Qwen3 为 1,255）�
 | --- | ---: | ---: |
 | Qwen4 | 222.5M | — |
 | MNN-Pocket | 58.7M | 19.6% |
-| 选择性 v2 | 11.4M | 3.8% |
+| 选择性 v2 | 11.9M | 4.0% |
 
-选择性 v2 的 12,720 个非 special token 中，12,537 个是 Qwen4 源 token，183 个是 Lean 4 目录 extension（164 个未拆分项 + 19 个新增 piece）；其中 8,213 个（64.0%）也出现在 MNN 词表中。ID 基本不通用：compact ID 重排后只有 94 个 ID 与 Qwen4 相同。
+选择性 v2 的 13,202 个非 special token 中，12,544 个是 Qwen4 源 token，658 个是目录 extension（183 个 Lean 4 目录项 + 475 个英文小写补充词）；其中 8,220 个（62.3%）也出现在 MNN 词表中。ID 基本不通用：compact ID 重排后只有 94 个 ID 与 Qwen4 相同。
 
 ### Lean 4 的表现
 
@@ -189,7 +189,7 @@ Emoji 是最大的退化点：emoji-only token 仅 13 个（Qwen3 为 1,255）�
 
 这个选择也解释了通用文本的差距：`559` token 对 MNN 的 `297 token`，主要来自两处设计。
 
-- 只保留 canonical 英文单词（6,459），没有 ` word` 前导空格变体；唯一“以空格开头”的 token 就是单空格字节 token，真正的空格前缀词为 0。英文段落 `79 vs 37`，多出的 token 几乎正好是词间空格。surface 口径有 22,206 项，比 canonical 多 15,747。
+- 只保留 canonical 英文单词（6,957，含 475 个补充小写 extension），没有 ` word` 前导空格变体；唯一“以空格开头”的 token 就是单空格字节 token，真正的空格前缀词为 0。英文段落 `79 vs 37`，多出的 token 几乎正好是词间空格。数据库 surface 口径有 22,250 项，比源码 canonical 多 15,293。
 - 中文只保留单字，没有多汉字词。中文段落 `56 vs 30`，但单字覆盖率反而更高（GB2312 二级字 `577 vs 133`）：这是“能编码”与“编码快”的取舍。单字符标点（中文全角 `，` `：` `；` `“”` `《》`、日文标点等）与单字符空白（空格、换行、NBSP、全角空格等）均已单 token 化。
 - 精确词表没有 BPE 合并：词表之外的片段（多字符 Emoji、未收录子词）直接按字节回退，Emoji 样本 `50 vs 21`。
 - 日文假名补到与 Qwen4 相同的 166 个单 token（MNN-Pocket 只有 26 个）；111 个单字符标点与 12 个单字符空白同样为单 token。

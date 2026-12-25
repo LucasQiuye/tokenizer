@@ -2,7 +2,7 @@
 
 **状态** v2 已实施
 
-一个 DuckDB 文件保存规范化后的分类数据。`tokens` 保存 Qwen4 词表，`trim_tokens` / `trim_token_variants` 保存按空白规范化后的派生目录，`dimensions` 和 `tags` 保存分类目录，`token_tags` 保存赋值，`tag_evidence` 保存逐条证据。操作符元数据在 `operator_specs`；Lean 4 目录与 Qwen4 来源隔离在 `lean4_tokens`、`lean4_token_roles`、`lean4_token_matches`；约束、复核和覆盖统计由 `tag_requirements`、`tag_exclusion_*`、`token_reviews` 及视图表达。
+一个 DuckDB 文件保存规范化后的分类数据。`tokens` 保存 Qwen4 词表，`trim_tokens` / `trim_token_variants` 保存按空白规范化后的派生目录，`dimensions` 和 `tags` 保存分类目录，`token_tags` 保存赋值，`tag_evidence` 保存逐条证据。操作符元数据在 `operator_specs`；Lean 4 目录与 Qwen4 来源隔离在 `lean4_tokens`、`lean4_token_roles`、`lean4_token_matches`；英文小写补充目录在 `english_lowercase_tokens`，只供选择性 tokenizer 的 `extension` 层使用；约束、复核和覆盖统计由 `tag_requirements`、`tag_exclusion_*`、`token_reviews` 及视图表达。
 
 完整 DDL 见 [schema-v2.sql](../analysis/schema-v2.sql)，实际库检查见 [check_schema.py](../analysis/check_schema.py)。
 
@@ -146,6 +146,19 @@ Qwen4 tokenizer 文件（`tiktoken.model`、`tokenizer_config.json`、`tokenizat
 
 主键为 `(token_text, token_id)`。这里只记录 Qwen4 词表中实际存在的 token；`supplemental` 目录项没有匹配行。
 
+### `english_lowercase_tokens`
+
+| 字段 | 类型 | 用途 |
+| --- | --- | --- |
+| `token_text` | `VARCHAR` | 主键，大写 `language.en.word` token 的小写形式。 |
+| `origin` | `VARCHAR` | 固定为 `supplemental`。 |
+| `source_id` | `VARCHAR` | 来源标识，固定为 `english-lowercase-catalog-v1`。 |
+| `source` | `VARCHAR` | 来源说明，不能为空。 |
+| `locator` | `VARCHAR` | 小写 token 文本。 |
+| `details` | `JSON` | 配对的大写 token 文本与 token id。 |
+
+这些行是选择性 tokenizer 的派生目录，**不会写入 `tokens`，也不会写入 `token_tags`**。由迁移 31 生成，覆盖无 Qwen4 源小写配对的 `language.en.word` 大写 token；`injection`、`binder` 由 Lean 4 目录提供，不在此表。
+
 ### `tag_evidence`
 
 | 字段 | 类型 | 用途 |
@@ -274,6 +287,10 @@ python3 check_tokenizer_gate.py --database <latest.duckdb>
 25. `25-english-word.sql`：新增 `language.en.word`，按功能词、WordNet 屈折和义项计数标记合法英文单词。
 26. `26-lean4-tokens.sql`：Lean 4 目录、角色、Qwen4/supplemental 来源隔离与标签。
 27. `27-trim-tokens.sql`：Qwen4 trim 派生目录、变体映射和语义标签视图。
+28. `28-lean4-times.sql`：Lean 4 目录补充乘号 `×`。
+29. `29-lean4-math.sql`：Lean 4 数学符号组 `lean4.math`。
+30. `30-english-word-supplement.sql`：为大小写配对和 Lean 4 大写 token 补充 `language.en.word`，并传播到空白变体。
+31. `31-english-lowercase-catalog.sql`：生成 `english_lowercase_tokens` 派生目录，为 475 个无源小写配对的大写 token 提供选择性词表的小写 extension。
 
 分段执行是为了避开 DuckDB 1.5.0 在单连接长事务中的崩溃；每段都通过 CLI 独立运行。
 
