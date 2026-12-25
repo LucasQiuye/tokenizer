@@ -103,6 +103,48 @@ def main() -> None:
             f"protected count mismatch: {protected_checked} != {manifest['protected_tokens']}"
         )
 
+    lean4_path = output / "lean4.jsonl"
+    lean4_summary = manifest.get("catalogs", {}).get("lean4")
+    lean4_checked = 0
+    lean4_split_checked = 0
+    if lean4_path.exists():
+        lean4_entries = [
+            json.loads(line)
+            for line in lean4_path.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        if lean4_summary is not None and len(lean4_entries) != lean4_summary["entries"]:
+            raise SystemExit(
+                f"lean4 entry count mismatch: {len(lean4_entries)} != {lean4_summary['entries']}"
+            )
+        for entry in lean4_entries:
+            text = entry["text"]
+            if entry["split"]:
+                lean4_split_checked += 1
+                if text.encode("utf-8") in id_by_bytes:
+                    raise SystemExit(f"split catalog entry is still a token: {text!r}")
+                pieces = entry["pieces"]
+                if "".join(piece["text"] for piece in pieces) != text:
+                    raise SystemExit(f"split pieces do not reconstruct entry: {text!r}")
+                for piece in pieces:
+                    piece_id = piece["id"]
+                    if not 0 <= piece_id < len(rows):
+                        raise SystemExit(f"invalid piece id for {text!r}: {piece_id}")
+                    if tokenizer.decode([piece_id]) != piece["text"]:
+                        raise SystemExit(f"piece id decode mismatch for {text!r}: {piece!r}")
+                if tokenizer.decode(tokenizer.encode(text)) != text:
+                    raise SystemExit(f"split catalog entry roundtrip failed: {text!r}")
+            else:
+                if entry["id"] is None or tokenizer.encode(text) != [entry["id"]]:
+                    raise SystemExit(f"catalog entry is not a single id: {text!r}")
+                if not entry["protected"]:
+                    raise SystemExit(f"unsplit catalog entry is not protected: {text!r}")
+            lean4_checked += 1
+        if lean4_summary is not None and lean4_split_checked != lean4_summary["split_entries"]:
+            raise SystemExit(
+                f"lean4 split entry count mismatch: {lean4_split_checked} != {lean4_summary['split_entries']}"
+            )
+
     for sample in SAMPLES:
         ids = tokenizer.encode(sample)
         decoded = tokenizer.decode(ids)
@@ -123,6 +165,7 @@ def main() -> None:
     print(f"roundtrip samples: {len(SAMPLES)}")
     print(f"vocabulary tokens checked as single ids: {ordinary_checked:,}")
     print(f"protected tokens checked: {protected_checked:,}")
+    print(f"lean4 catalog entries checked: {lean4_checked:,} (split: {lean4_split_checked:,})")
     print(f"special tokens checked: {special_checked}")
     print("PASS")
 

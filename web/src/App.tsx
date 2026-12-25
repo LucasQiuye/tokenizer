@@ -130,7 +130,7 @@ export default function App() {
             fallback={
               <div class="scope-card">
                 <span class="scope-label">词表</span>
-                <strong>qwen4-selective-v2 · 12,814 IDs</strong>
+                <strong>qwen4-selective-v2 · 12,753 IDs</strong>
                 <span class="scope-source">analysis/out/qwen4-selective/vocab.jsonl</span>
               </div>
             }

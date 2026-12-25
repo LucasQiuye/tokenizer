@@ -51,7 +51,7 @@ DUCKDB=duckdb ./analysis/build_latest_db.sh
 
 - `analysis/check_schema.py`：标签库结构和不变量检查
 - `analysis/check_tokenizer_gate.py`：对照 Qwen4 原始 tokenizer 的逐 token 门禁
-- `analysis/check_selective_tokenizer.py`：选择性 tokenizer 词表不变量、单 ID 编码、OOV 字节回退、special 和 roundtrip 检查
+- `analysis/check_selective_tokenizer.py`：选择性 tokenizer 词表不变量、单 ID 编码、OOV 字节回退、special、Lean 4 目录拆分记录和 roundtrip 检查
 - `web/scripts/export-selective-vocab.py`：导出分词 Playground 的词表快照
 
 只重建数据库、手动执行迁移时：
@@ -74,22 +74,28 @@ tok = SelectiveTokenizer.load(Path("analysis/out/qwen4-selective"))
 ids = tok.encode("hello 世界")
 assert tok.decode(ids) == "hello 世界"
 
-# Lean 4 目录项作为 protected 精确 token，不被切分
+# Lean 4 复合目录项按 camel_words 拆成词/符号 piece
 ids = tok.encode("#check_assertions")
+assert [tok.decode([i]) for i in ids] == ["#", "check", "_", "assertions"]
+
+# 未拆分的 Lean 4 目录项仍是 protected 精确 token
+ids = tok.encode("theorem")
 assert len(ids) == 1
 
 # special token 仅在显式允许时识别；否则按普通字节编码
 tok.encode("<|im_start|>", allowed_special="all")
 ```
 
-这是一个**精确匹配词表 + 256 字节回退**的 tokenizer：编码按最少 token 数分段，解码直接拼接字节；没有 BPE merge ranks 或合并闭包。词表外的 OOV 文本由单字节 token 无损回退。
+这是一个**精确匹配词表 + 256 字节回退**的 tokenizer：编码按最少 token 数分段，解码直接拼接字节；没有 BPE merge ranks 或合并闭包。词表外的 OOV 文本由单字节 token 无损回退。Lean 4 目录的复合项按 `camel_words` 拆成词/符号 piece（snake_case、点号、前缀、camelCase），纯词、单字符与纯符号运算符保持整 token。
 
-词表构成（共 **12,814** 个 ID）：
+词表构成（共 **12,753** 个 ID）：
 
-- `source` 层 12,347：6,459 个严格英文单词 canonical token、459 个 Lean 4 目录项中的 177 个源 token、5,425 个单字符汉字、7 个无前导空格 Emoji、166 个单字符日文假名、111 个单字符标点（中文全角标点如 `，` `：` `；` `“”` `《》`、日文标点及其他文字系统的单字符标点）、12 个单字符空白（空格、换行、Tab、NBSP、全角空格等）、95 个可打印 ASCII 单字符（字母、数字、符号，去重后并集）
-- `extension` 层 282：Lean 4 目录中源词表外的精确 token（33 个仅 surface 变体 + 249 个目录独有）
+- `source` 层 12,385：6,459 个严格英文单词 canonical token、Lean 4 目录相关的源 token（175 个未拆分目录项 + 141 个拆分后复用的 piece，去重）、5,425 个单字符汉字、7 个无前导空格 Emoji、166 个单字符日文假名、111 个单字符标点（中文全角标点如 `，` `：` `；` `“”` `《》`、日文标点及其他文字系统的单字符标点）、12 个单字符空白（空格、换行、Tab、NBSP、全角空格等）、95 个可打印 ASCII 单字符（字母、数字、符号，去重后并集）
+- `extension` 层 183：Lean 4 目录扩展（164 个未拆分精确项 + 19 个新增 piece token）
 - `byte` 层 152：其余单字节回退 token（全部 256 字节均存在；可打印 ASCII 与 ASCII 空白控制单字节均已由选择器命中）
 - `special` 层 33：Qwen4 命名特殊 token，位于词表末尾
+
+Lean 4 目录共 459 项：339 项保持精确单 token（175 源 + 164 extension，全部 protected）；120 个复合项拆成 371 个 piece（166 个唯一 token：141 个源 token + 25 个 extension）。
 
 完整规则与不变量见 [`design/selective-tokenizer.md`](design/selective-tokenizer.md)。
 

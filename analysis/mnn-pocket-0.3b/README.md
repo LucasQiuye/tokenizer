@@ -9,7 +9,7 @@
 - 词表是 **Qwen3-0.6B tokenizer 的 43% 裁剪版**，不是重新训练的 BPE：65,510 个基础 token、65,254 条 merge 和 26 个 added token 全部逐项存在于 Qwen3 词表，merge 相对顺序不变，仅重新打包 ID。
 - 裁剪按类别的保留率极不均衡：汉字 52.1%、字母 37.3%、标点 45.8%，但 **符号只剩 6.5%**、emoji 单 token 从 1,255 降到 13。这是端侧词表的取舍：保常用中英词，牺牲稀有字符和表情。
 - 常见中英文文本的压缩率与 Qwen3 完全相同；JSON 多 6.9% token，Emoji 多 38.1%，GB2312 二级汉字单字平均 **1.965 token**（Qwen3 为 1.04）。
-- 与我们的词表相比：Qwen4（248k）压缩上限最高但 896 维 embedding 要 222.5M 参数；选择性 v1（17.5k）embedding 仅 15.7M，Lean 4 目录串 1 id/项，但通用文本需要 527 token（MNN 为 297）。MNN 的 65k 是端侧通用模型的折中。
+- 与我们的词表相比：Qwen4（248k）压缩上限最高但 896 维 embedding 要 222.5M 参数；选择性 v2（12.8k）embedding 仅 11.4M，Lean 4 459 个目录串中 339 个保持单 token（120 个复合项拆成 piece），但通用文本需要 559 token（MNN 为 297）。MNN 的 65k 是端侧通用模型的折中。
 - 26 个特殊 token 与 Qwen3 一致（比 Qwen4 少 7 个 audio/tts）；无 BOS/UNK，`pad=<|endoftext|>`，`eos=<|im_end|>`，其中 12 个 added token 标记为 `special=false`。
 - 配置缺陷：`model_max_length=1,010,000`，而实际位置编码只有 40,960；`use_cache=false`。
 
@@ -152,10 +152,10 @@ Emoji 是最大的退化点：emoji-only token 仅 13 个（Qwen3 为 1,255）�
 
 | 项 | Qwen4 | 选择性 v2 | MNN-Pocket |
 | --- | ---: | ---: | ---: |
-| 总 ID | 248,320 | 12,814 | 65,536 |
-| 非 special token | 248,044 | 12,781 | 65,510 |
+| 总 ID | 248,320 | 12,753 | 65,536 |
+| 非 special token | 248,044 | 12,720 | 65,510 |
 | 命名特殊 token | 33 | 33 | 26 |
-| 保留槽 / catalog extension | 243 保留 | 282 extension | 0 |
+| 保留槽 / catalog extension | 243 保留 | 183 extension | 0 |
 | merge ranks | 247,788 | 0 | 65,254 |
 | 单汉字 token | 5,425 | 5,425 | 3,253 |
 | 多汉字 token | 48,001 | 0 | 9,971 |
@@ -164,7 +164,7 @@ Emoji 是最大的退化点：emoji-only token 仅 13 个（Qwen3 为 1,255）�
 | GB2312 二级字单字 | 577 | 577 | 133 |
 | Emoji_Presentation（token/去重） | 11 / 7 | 7 / 7 | 8 / 8 |
 | 字节以空格开头的 token | 105,380 | 1（仅空格字节本身） | 28,049 |
-| 最长普通 token（字节） | 128 | 24 | 128 |
+| 最长普通 token（字节） | 128 | 15 | 128 |
 
 在同样的 896 维 tied embedding 下，词表本身的大小：
 
@@ -172,20 +172,20 @@ Emoji 是最大的退化点：emoji-only token 仅 13 个（Qwen3 为 1,255）�
 | --- | ---: | ---: |
 | Qwen4 | 222.5M | — |
 | MNN-Pocket | 58.7M | 19.6% |
-| 选择性 v2 | 11.5M | 3.8% |
+| 选择性 v2 | 11.4M | 3.8% |
 
-选择性 v2 的 12,781 个非 special token 中，12,499 个是 Qwen4 源 token，282 个是 Lean 4 目录 extension；其中 8,184 个（64.0%）也出现在 MNN 词表中。ID 基本不通用：compact ID 重排后只有 94 个 ID 与 Qwen4 相同。
+选择性 v2 的 12,720 个非 special token 中，12,537 个是 Qwen4 源 token，183 个是 Lean 4 目录 extension（164 个未拆分项 + 19 个新增 piece）；其中 8,213 个（64.0%）也出现在 MNN 词表中。ID 基本不通用：compact ID 重排后只有 94 个 ID 与 Qwen4 相同。
 
 ### Lean 4 的表现
 
-| 编码器 | 整段 Lean 4 代码 | 282 个 external 目录串 | 单 token 覆盖 |
+| 编码器 | 整段 Lean 4 代码 | 459 个目录串 | 单 token 覆盖 |
 | --- | ---: | ---: | ---: |
-| MNN-Pocket | 84 | 713 | 14/282 |
-| Qwen3-0.6B | 81 | 603 | 73/282 |
-| Qwen4 | 81 | 712 | 0/282 |
-| 选择性 v2 | 96 | **282** | **282/282** |
+| MNN-Pocket | 84 | 915 | 166/459 |
+| Qwen3-0.6B | 81 | 780 | 250/459 |
+| Qwen4 | 81 | 889 | 177/459 |
+| 选择性 v2 | 115 | **710** | **339/459** |
 
-`282` 个 external 目录串（33 个只有带边界空白的 surface 变体，249 个不在上游词表中，例如 `#check_assertions`、`linter.unusedVariables`）在选择性词表里一律 1 个 ID；Qwen4 对这些裸串为 0 个单 token。代价是选择性 v2 把空格和规范英文单词分开存，整段代码反而比 Qwen4 多 15 个 token（`96 vs 81`）。如果域内流量足够高，catalog token 的收益会覆盖这个空格税；通用语料下不会。
+`459` 个目录串中，339 个在选择性词表里是单 token（175 个 Qwen4 源 token + 164 个 extension，全部 protected）；其余 120 个复合项按 `camel_words` 拆成 371 个 piece（166 个唯一 token：141 个源 token + 25 个 extension）。例如 `#check_assertions` → `#` `check` `_` `assertions`（4 个 ID），`linter.unusedVariables` → `linter` `.` `unused` `Variables`（4 个 ID），而 `<$>`、`:=`、`⁻¹` 等纯符号项保持 1 个 ID。整段 Lean 4 样例为 115 token（Qwen4 为 81），差距来自空格与拆分后的 piece 数；通用语料下压缩率仍显著低于 Qwen4。
 
 这个选择也解释了通用文本的差距：`559` token 对 MNN 的 `297 token`，主要来自两处设计。
 
@@ -194,7 +194,7 @@ Emoji 是最大的退化点：emoji-only token 仅 13 个（Qwen3 为 1,255）�
 - 精确词表没有 BPE 合并：词表之外的片段（多字符 Emoji、未收录子词）直接按字节回退，Emoji 样本 `50 vs 21`。
 - 日文假名补到与 Qwen4 相同的 166 个单 token（MNN-Pocket 只有 26 个）；111 个单字符标点与 12 个单字符空白同样为单 token。
 
-如果选择性词表要当通用 LM 词表使用，应补 surface 英文与常用多字中文；如果只服务 Lean 4/标签语料，保持现状更省 embedding，但应把代码中的空格并入标识符或在模板层规范化。三套 tokenizer 的 ID 互不兼容，不能混用 embedding 或 id 表。`analyze_tokenizer.py` 通过 `SelectiveTokenizer` 公共接口读取 `vocab.jsonl`。
+如果选择性词表要当通用 LM 词表使用，应补 surface 英文与常用多字中文；如果只服务 Lean 4/标签语料，保持现状更省 embedding，但应把代码中的空格并入标识符或在模板层规范化。三套 tokenizer 的 ID 互不兼容，不能混用 embedding 或 id 表。`analyze_tokenizer.py` 通过 `SelectiveTokenizer` 公共接口读取 `vocab.jsonl`，并从 `lean4.jsonl` 读取目录项拆分记录。
 
 ## 特殊 token 与聊天模板
 

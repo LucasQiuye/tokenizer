@@ -27,6 +27,28 @@ DEFAULT_OUTPUT = REPO / "analysis" / "out" / "qwen4-selective"
 
 IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 STALE_OUTPUTS = ("tiktoken.model", "runtime.json")
+SPLIT_RUN = re.compile(r"[A-Za-z0-9]+|[^A-Za-z0-9]+")
+SPLIT_WORD = re.compile(r"[A-Z]+(?=[A-Z][a-z]|$)|[A-Z]?[a-z]+|[A-Z]+|[0-9]+")
+
+
+def split_catalog_text(text: str, mode: str | None) -> list[str]:
+    """Split a catalog string into word/symbol pieces according to `mode`.
+
+    `none` keeps the string whole. `camel_words` splits ASCII alphanumeric
+    runs at camelCase and digit boundaries, keeps symbol runs intact, and
+    leaves non-ASCII text (for example `⁻¹`) whole.
+    """
+    if mode in (None, "none"):
+        return [text]
+    if mode != "camel_words":
+        raise SystemExit(f"unknown catalog split mode: {mode!r}")
+    pieces: list[str] = []
+    for run in SPLIT_RUN.findall(text):
+        if run.isascii() and run.isalnum():
+            pieces.extend(SPLIT_WORD.findall(run))
+        else:
+            pieces.append(run)
+    return pieces
 
 
 def display_path(path: Path) -> str:
@@ -164,40 +186,74 @@ def build_universe(
             "selectors": set(),
             "reasons": set(),
             "catalog_members": set(),
+            "catalog_exact": set(),
         }
         by_bytes[row["bytes"]] = row
         universe.append(row)
 
     catalog_config = {catalog["id"]: catalog for catalog in catalogs}
     for catalog_id, entries in catalog_entries.items():
-        materialize = bool(catalog_config[catalog_id].get("materialize", True))
+        catalog = catalog_config[catalog_id]
+        materialize = bool(catalog.get("materialize", True))
+        split_mode = catalog.get("split")
         seen_text: set[str] = set()
         for entry in entries:
             text = entry["text"]
             if text in seen_text:
                 raise SystemExit(f"duplicate catalog entry in {catalog_id}: {text!r}")
             seen_text.add(text)
+            pieces = split_catalog_text(text, split_mode)
+            if len(pieces) > 1:
+                entry["pieces"] = pieces
+                for piece in pieces:
+                    raw_piece = piece.encode("utf-8")
+                    row = by_bytes.get(raw_piece)
+                    if row is None:
+                        if not materialize:
+                            continue
+                        row = {
+                            "bytes": raw_piece,
+                            "text": piece,
+                            "source_id": None,
+                            "source_rank": None,
+                            "tags": frozenset(),
+                            "tier": "extension",
+                            "origin": f"catalog:{catalog_id}:piece",
+                            "protected": False,
+                            "selectors": set(),
+                            "reasons": set(),
+                            "catalog_members": {catalog_id},
+                            "catalog_exact": set(),
+                        }
+                        by_bytes[raw_piece] = row
+                        universe.append(row)
+                    else:
+                        row["catalog_members"].add(catalog_id)
+                continue
             raw = text.encode("utf-8")
-            if raw in by_bytes:
-                by_bytes[raw]["catalog_members"].add(catalog_id)
-                continue
-            if not materialize:
-                continue
-            row = {
-                "bytes": raw,
-                "text": text,
-                "source_id": None,
-                "source_rank": None,
-                "tags": frozenset(),
-                "tier": "extension",
-                "origin": f"catalog:{catalog_id}",
-                "protected": False,
-                "selectors": set(),
-                "reasons": set(),
-                "catalog_members": {catalog_id},
-            }
-            by_bytes[raw] = row
-            universe.append(row)
+            row = by_bytes.get(raw)
+            if row is None:
+                if not materialize:
+                    continue
+                row = {
+                    "bytes": raw,
+                    "text": text,
+                    "source_id": None,
+                    "source_rank": None,
+                    "tags": frozenset(),
+                    "tier": "extension",
+                    "origin": f"catalog:{catalog_id}",
+                    "protected": False,
+                    "selectors": set(),
+                    "reasons": set(),
+                    "catalog_members": {catalog_id},
+                    "catalog_exact": {catalog_id},
+                }
+                by_bytes[raw] = row
+                universe.append(row)
+            else:
+                row["catalog_members"].add(catalog_id)
+                row["catalog_exact"].add(catalog_id)
     return universe
 
 
@@ -263,7 +319,7 @@ def main() -> None:
         included.add(token["bytes"])
         if token["tier"] is None:
             token["tier"] = "source"
-        if token["catalog_members"] & protected_catalogs:
+        if token["catalog_exact"] & protected_catalogs:
             token["protected"] = True
 
     selector_union = len(included)
@@ -366,8 +422,48 @@ def main() -> None:
         path = output / f"{catalog_id}.jsonl"
         native = 0
         extensions = 0
+        split_entries = 0
+        piece_ids: set[int] = set()
         with path.open("w", encoding="utf-8") as handle:
             for entry in entries:
+                pieces = entry.get("pieces")
+                if pieces:
+                    split_entries += 1
+                    raw_hex = entry["text"].encode("utf-8").hex()
+                    if raw_hex in id_by_bytes:
+                        raise SystemExit(
+                            f"split catalog {catalog_id} entry still in vocabulary: {entry['text']!r}"
+                        )
+                    piece_records = []
+                    for piece in pieces:
+                        piece_hex = piece.encode("utf-8").hex()
+                        if piece_hex not in id_by_bytes:
+                            raise SystemExit(
+                                f"catalog {catalog_id} piece not in vocabulary: {piece!r}"
+                            )
+                        piece_id = id_by_bytes[piece_hex]
+                        piece_ids.add(piece_id)
+                        piece_records.append({"text": piece, "id": piece_id})
+                    handle.write(
+                        json.dumps(
+                            {
+                                "text": entry["text"],
+                                "origin": entry["origin"],
+                                "roles": entry["roles"],
+                                "id": None,
+                                "source_id": None,
+                                "source_rank": None,
+                                "extension": None,
+                                "protected": False,
+                                "split": True,
+                                "pieces": piece_records,
+                            },
+                            ensure_ascii=False,
+                            separators=(",", ":"),
+                        )
+                        + "\n"
+                    )
+                    continue
                 raw = entry["text"].encode("utf-8")
                 raw_hex = raw.hex()
                 if raw_hex not in id_by_bytes:
@@ -392,6 +488,8 @@ def main() -> None:
                             "source_rank": row["source_rank"],
                             "extension": is_extension,
                             "protected": row["protected"],
+                            "split": False,
+                            "pieces": [],
                         },
                         ensure_ascii=False,
                         separators=(",", ":"),
@@ -399,10 +497,15 @@ def main() -> None:
                     + "\n"
                 )
         outputs[catalog_id] = display_path(path)
+        piece_source = sum(1 for piece_id in piece_ids if rows[piece_id]["source_id"] is not None)
         catalog_summary[catalog_id] = {
             "entries": len(entries),
             "source_tokens": native,
             "extension_tokens": extensions,
+            "split_entries": split_entries,
+            "piece_tokens": len(piece_ids),
+            "piece_source_tokens": piece_source,
+            "piece_extension_tokens": len(piece_ids) - piece_source,
         }
 
     special_map = {

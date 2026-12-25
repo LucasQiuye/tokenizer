@@ -526,7 +526,19 @@ def main() -> None:
         qwen4_profile = token_profile(qwen4_tokens)
         selective_profile = token_profile(selective_tokens)
         pocket_profile = token_profile(pocket_tokens)
-        lean4 = [row["text"] for row in selective.rows if row["origin"] == "catalog:lean4"]
+        lean4_entries = []
+        lean4_path = SELECTIVE / "lean4.jsonl"
+        if lean4_path.exists():
+            lean4_entries = [
+                json.loads(line)
+                for line in lean4_path.read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            ]
+        lean4_extensions = [
+            row["text"]
+            for row in selective.rows
+            if row["origin"] in ("catalog:lean4", "catalog:lean4:piece")
+        ]
         lean4_dense = "theorem add_comm (a b : Nat) : a + b = b + a := by\n  exact Nat.add_comm a b\n#check_assertions linter.unusedVariables linter.unreachableTactic\n@[simp, implemented_by] noncomputable def foo := maxHeartbeats 400000\n#show_deprecated_modules register_tactic_tag wellFoundedRelation\n"
         print("\n[comparison with our tokenizers]")
         print(f"{'item':<26}{'Qwen4':>12}{'selective':>12}{'MNN-Pocket':>13}")
@@ -534,7 +546,7 @@ def main() -> None:
             ("total ids", 248320, selective.n_vocab, len(tokenizer.vocab) + len(tokenizer.added)),
             ("base tokens", len(qwen4_tokens), len(selective_tokens), len(tokenizer.vocab)),
             ("named specials", 33, len(selective.special_tokens), len(tokenizer.added)),
-            ("reserved / catalog", 243, len(lean4), 0),
+            ("reserved / catalog", 243, len(lean4_extensions), 0),
             ("non-byte / merges", len(qwen4_tokens) - 256, len(selective_tokens) - 256, len(tokenizer.merges)),
             ("single Han", len(qwen4_profile["single_han"]), len(selective_profile["single_han"]), len(pocket_profile["single_han"])),
             ("multi Han", qwen4_profile["multi_han"], selective_profile["multi_han"], pocket_profile["multi_han"]),
@@ -562,9 +574,9 @@ def main() -> None:
             if encoder is None:
                 continue
             dense = len(encoder.encode(lean4_dense))
-            catalog = sum(len(encoder.encode(token)) for token in lean4)
-            singles = sum(1 for token in lean4 if len(encoder.encode(token)) == 1)
-            print(f"{name}: dense sample {dense} tokens; 282 external catalog strings {catalog} ids ({singles} single-token)")
+            catalog = sum(len(encoder.encode(entry["text"])) for entry in lean4_entries)
+            singles = sum(1 for entry in lean4_entries if len(encoder.encode(entry["text"])) == 1)
+            print(f"{name}: dense sample {dense} tokens; {len(lean4_entries)} catalog strings {catalog} ids ({singles} single-token)")
         example = "hello world 人工智能"
         print("\nmixed example:", {name: [encoder.decode([token_id]) for token_id in encoder.encode(example)] for name, encoder in (("pocket", tokenizer), ("qwen4", qwen4), ("selective", selective))})
 

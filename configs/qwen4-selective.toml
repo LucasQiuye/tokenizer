@@ -13,6 +13,8 @@ byte_fallback = "all_256"
 
 # Catalog selectors match by exact UTF-8 bytes. Materialized catalog strings
 # that do not exist in the source vocabulary become protected extension tokens.
+# `split = "camel_words"` decomposes compound catalog strings into word/symbol
+# pieces (snake_case, dots, prefixes, camelCase); pieces are not protected.
 [[catalogs]]
 id = "lean4"
 table = "lean4_tokens"
@@ -23,6 +25,7 @@ roles_key_column = "token_text"
 roles_value_column = "tag_id"
 materialize = true
 protected = true
+split = "camel_words"
 
 # A selector is a predicate over one token (bytes, decoded text, tags, catalogs).
 # Selectors only decide membership; every matching selector is recorded as provenance.
