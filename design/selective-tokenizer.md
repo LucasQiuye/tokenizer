@@ -78,7 +78,7 @@ split = "camel_words"
 
 Lean 4 目录共 459 项：339 项保持精确单 token（175 项命中源 token，164 项物化为 extension，全部 protected）；120 个复合项拆成 371 个 piece（166 个唯一 token：141 个复用源词表，25 个为 extension，其中 19 个是新增 piece）。
 
-英文小写目录 `english_lowercase` 共 475 项，来自迁移 31 的 `english_lowercase_tokens` 表：它们是无源小写配对的 `language.en.word` 大写 token 的小写形式，全部物化为非 protected 的 extension token，并由 `strict_english_word` 的 `catalog` 条件纳入。配置为 `materialize = true`、`protected = false`、不拆分。
+英文小写目录 `english_lowercase` 共 475 项，来自迁移 31 的 `english_lowercase_tokens` 表：它们是无源小写配对的 `language.en.word` 大写 token 的小写形式，全部物化为非 protected 的 extension token，并由 `strict_english_word` 的 `catalog` 条件纳入。配置为 `materialize = true`、`protected = false`、不拆分。追溯来源时查看 `english_lowercase_tokens.details` 的 `paired_token` / `paired_token_id`，它们分别记录原始大写 token 及其 `token_id`。
 
 ### 2.4 特殊 token
 

@@ -4,6 +4,10 @@
 -- These entries exist only in the selective tokenizer's `extension` layer;
 -- they are never added to `tokens` or `token_tags`. `injection` and `binder`
 -- are already Lean 4 catalog extension tokens, so they are excluded here.
+--
+-- Provenance: each row stores the original uppercase token in `details`
+-- (`paired_token`, `paired_token_id`) so the lowercase extension can be traced
+-- back to its Qwen4 source token.
 
 CREATE TABLE IF NOT EXISTS english_lowercase_tokens (
     token_text VARCHAR PRIMARY KEY,

@@ -91,7 +91,7 @@ tok.encode("<|im_start|>", allowed_special="all")
 词表构成（共 **13,235** 个 ID）：
 
 - `source` 层 12,392：6,480 个严格英文单词 canonical token、Lean 4 目录相关的源 token（175 个未拆分目录项 + 141 个拆分后复用的 piece，去重）、5,425 个单字符汉字、7 个无前导空格 Emoji、166 个单字符日文假名、111 个单字符标点（中文全角标点如 `，` `：` `；` `“”` `《》`、日文标点及其他文字系统的单字符标点）、12 个单字符空白（空格、换行、Tab、NBSP、全角空格等）、95 个可打印 ASCII 单字符（字母、数字、符号，去重后并集）
-- `extension` 层 658：Lean 4 目录扩展 183（164 个未拆分精确项 + 19 个新增 piece token）+ 英文小写补充词表 475（无源小写配对的 `language.en.word` 大写 token 的小写形式）
+- `extension` 层 658：Lean 4 目录扩展 183（164 个未拆分精确项 + 19 个新增 piece token）+ 英文小写补充词表 475（无源小写配对的 `language.en.word` 大写 token 的小写形式；配对来源记录在 `english_lowercase_tokens.details` 的 `paired_token` / `paired_token_id`）
 - `byte` 层 152：其余单字节回退 token（全部 256 字节均存在；可打印 ASCII 与 ASCII 空白控制单字节均已由选择器命中）
 - `special` 层 33：Qwen4 命名特殊 token，位于词表末尾
 
