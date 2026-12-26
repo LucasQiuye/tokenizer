@@ -55,13 +55,13 @@ class Samples:
 
 def default_corpus_text() -> str:
     paths: list[Path] = []
-    for name in ("README.md", "CHARTER.md"):
+    for name in ("README.md",):
         p = REPO / name
         if p.exists():
             paths.append(p)
     paths += sorted(REPO.glob("design/*.md"))
     paths += sorted(REPO.glob("formalization/*.lean"))
-    paths += sorted(REPO.glob("analysis/*.py"))
+    paths += sorted(REPO.glob("analysis/byte_lm/*.py"))
     texts = [p.read_text(encoding="utf-8", errors="ignore") for p in paths]
     return "\n\n".join(texts)
 

@@ -1,5 +1,3 @@
-analysis/token-tags.duckdb
-analysis/token-tags*.duckdb
 analysis/.cache/
 analysis/__pycache__/
 __pycache__/

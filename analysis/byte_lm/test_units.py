@@ -73,11 +73,11 @@ class UnitEncodingTests(unittest.TestCase):
     def test_wire_adapter_is_outside_semantic_ids(self) -> None:
         units = template_messages([(Role.USER, "hi")])
         ids_before = text_unit_ids(units)
-        qwen = WireAdapter()
+        wire = WireAdapter()
         alt = WireAdapter(turn_end_marker=b"</TURN>")
-        self.assertIn(b"<|im_end|>", qwen.render_bytes(units))
+        self.assertIn(b"<|im_end|>", wire.render_bytes(units))
         self.assertIn(b"</TURN>", alt.render_bytes(units))
-        self.assertNotEqual(qwen.render_bytes(units), alt.render_bytes(units))
+        self.assertNotEqual(wire.render_bytes(units), alt.render_bytes(units))
         self.assertEqual(ids_before, text_unit_ids(units))
 
     def test_role_start_event_mapping(self) -> None:

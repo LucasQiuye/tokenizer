@@ -9,7 +9,7 @@
 本方案记录一条 tokenizer-free 的文本建模路线：模型直接读取 UTF-8 字节流，输出每个位置下一字节的 256 类分布，不建立 subword 词表，也不依赖字符级码点查表。
 
 - 输出分类维度固定为 **256**（一个字节一类），天然覆盖全部 Unicode 文本；无需字符词表、BPE merge ranks、字节回退表或 `extension` 层。
-- 旧的精确匹配/选择性 tokenizer 已从仓库移除；新路线成为默认 tokenizer，历史 Qwen4 标签库与 Web 标签浏览器不再参与 tokenizer 构建。
++ 旧的传统分词器、词表资产与标签库已从仓库移除；新路线成为唯一默认 tokenizer。
 - 本方案不提供 `decode(encode(x))` 的词表不变量；编码就是 `text.encode("utf-8")`，解码是字节流按 UTF-8 还原。
 - 与"把整个 chunk 直接铺成 hidden"不同：**每个字节占一个序列位置**，每个位置有独立 hidden 状态和独立 256 类输出；hidden 维与上下文长度解耦。
 
@@ -104,7 +104,7 @@ unit =
 
 不属于模型本质复杂度的（偶然复杂度，应留在外部协议层）：
 
-- Qwen 配置中的 33 个 added token、276 个特殊/保留位及其具体 ID；
+- 某个协议配置中的 33 个 added token、276 个特殊/保留位及其具体 ID；
 - `<|im_start|>`、`<|im_end|>`、含不可见字符的精确拼写；
 - marker 字面串在用户输入中的歧义/注入；
 - FIM/repo 等标记在 tokenizer 中的历史分类；
@@ -142,7 +142,7 @@ P(next) = P(continue | ctx) * P(byte | continue, ctx)
 
 #### 3.1.4 对当前方案的实施约束
 
-- 纯文本预训练和评测保持 `V=256`，不要为 Qwen 的 33/276 个 marker 改模型；
+- 纯文本预训练和评测保持 `V=256`，不要为某个协议的 33/276 个 marker 改模型；
 - 需要 chat/EOS 时，先定义最小语义事件集（例如 `TURN_END`、`ROLE_START(role)`、`TOOL_START`、`TOOL_END`），由模板/数据管线直接发事件，不扫描用户字符串；
 - 输出是否增加事件头由"是否需要模型生成控制"决定；输入事件与输出事件共用语义事件定义；
 - 多模态占位标记单列 `Modality(vector)`，不纳入文本特殊编码；
@@ -234,7 +234,7 @@ loss = F.cross_entropy(logits.reshape(-1, 256), target.reshape(-1))
 
 ### 5.1 typed-unit 控制事件实验（1200 步）
 
-使用仓库内可复现语料（README、CHARTER、`design/*.md`、`formalization/*.lean`、`analysis/*.py`，403,013 字符 / 465,311 字节；训练 441,311 字节，验证尾段 24,000 字节），按固定模板构造 record：`ROLE_START_USER + 32 内容字节 + TURN_END + ROLE_START_ASSISTANT + 32 内容字节 + TURN_END`；每样本 2 条 record，源内容 128 字节。typed 序列长 136，literal 线格式序列长 246；所有模型在同一批 record 上训练/验证，对比 `source content byte` 口径的总 bits（含事件/决策/线格式 marker 成本）。
+使用仓库内可复现语料（README、`design/*.md`、`formalization/*.lean`、`analysis/byte_lm/*.py`；历史实验语料为 403,013 字符 / 465,311 字节，训练 441,311 字节，验证尾段 24,000 字节），按固定模板构造 record：`ROLE_START_USER + 32 内容字节 + TURN_END + ROLE_START_ASSISTANT + 32 内容字节 + TURN_END`；每样本 2 条 record，源内容 128 字节。typed 序列长 136，literal 线格式序列长 246；所有模型在同一批 record 上训练/验证，对比 `source content byte` 口径的总 bits（含事件/决策/线格式 marker 成本）。
 
 | 编码 | 参数 | 输出头 | total bits / 源内容字节 ↓ | content bits / 内容目标 | event bits / 事件目标 | decision acc | event acc |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
@@ -335,8 +335,7 @@ loss = F.cross_entropy(logits.reshape(-1, 256), target.reshape(-1))
   - `python3 -m analysis.byte_lm.experiment --model literal --steps 1200 --batch 16`
 - 早期字节级/字符级对照实验参数：`unit=byte, task=lm, d=128, p=171, mlp_hidden=512, layers=2, ffn_hidden=512,1711, steps=10000, batch=16, lr=3e-3, seed=0`；结果文件（临时）：`results/cmp6_byte_lm_d128_L2_10k.json`。typed-unit 结果保存在 `analysis/byte_lm/results/`。
 
-## 8. 与旧选择性 tokenizer 的关系
+## 8. 仓库范围
 
-- 旧的 `qwen4-selective` 分词器代码、生成配置、输出词表、设计文档和 Web Playground 已删除；新的默认实现是 `typed_tokenizer/`。
-- Qwen4 标签数据库、迁移与 Web 标签浏览器作为历史研究工具保留，但不参与新 tokenizer 构建或训练/推理流程。
+- 旧词表、标签库、Web 浏览器、迁移和资产已全部移除；仓库只保留 typed byte-level tokenizer、实验与结构证明。
 - 后续如需扩展事件集合或接入多模态，只需更新 `typed_tokenizer/units.py`、`runtime.py` 和对应的 Lean 结构证明，不再修改传统词表或 BPE 方案。

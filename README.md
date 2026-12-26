@@ -1,8 +1,6 @@
 # typed byte-level tokenizer
 
-本项目当前主路线是 **typed byte-level（tokenizer-free）**：模型直接消费 UTF-8 字节和少量语义控制事件，不再依赖 subword 词表、BPE ranks、选择性词表或其派生目录。
-
-旧的 `qwen4-selective` 分词器（生成脚本、运行时、配置、词表输出、设计文档和 Web Playground）已移除。Qwen4 token 标签库与标签浏览器作为历史研究工具保留，不再是 tokenizer 路线的一部分。
+本项目采用 **typed byte-level（tokenizer-free）** 路线：模型直接消费 UTF-8 字节和少量语义控制事件，不依赖 subword 词表、BPE ranks、选择性词表或其派生目录。
 
 ## 核心模型
 
@@ -21,11 +19,10 @@ Modality(slot)    多模态输入通道，不是文本输出类别
 
 | 路径 | 说明 |
 | --- | --- |
-| `typed_tokenizer/` | 新的完整 tokenizer 实现：typed units、wire adapter 反向解析、流式解码、生成约束和单元测试 |
+| `typed_tokenizer/` | tokenizer 实现：typed units、wire adapter 反向解析、流式解码、生成约束和单元测试 |
 | `analysis/byte_lm/` | typed byte-level LM 模型与实验（`TypedByteLM`、训练/评估脚本、结果） |
-| `design/byte-level-lm.md` | 新路线设计、Lean 结构证明、实验流程、结果与限制 |
+| `design/byte-level-lm.md` | 设计、Lean 结构证明、实验流程、结果与限制 |
 | `formalization/TypedUnitEncoding.lean` | typed unit / 控制事件 / 决策结构的 Lean 4 证明 |
-| `analysis/`、`web/`、`assets/` | 历史 Qwen4 token 标签库、标签浏览器与原始 tokenizer 资产（非新路线） |
 
 ## 快速使用
 
@@ -86,18 +83,3 @@ python3 -m analysis.byte_lm.experiment --model literal --steps 1200 --batch 16
 ```
 
 实验口径、收敛结果、失败分析与已知限制见 [`design/byte-level-lm.md`](design/byte-level-lm.md)。
-
-## 历史标签库 / Web
-
-旧的 Qwen4 标签库和 `web/` 标签浏览器仍保留用于历史分析：
-
-```bash
-# 旧标签库构建（与新的 tokenizer 路线无关）
-DUCKDB=duckdb ./analysis/build_latest_db.sh
-
-cd web
-npm install
-npm run dev
-```
-
-旧 selective tokenizer 的实现、词表产物、配置、设计文档和 Playground 均已删除；不要在新训练/推理路径中引用它们。

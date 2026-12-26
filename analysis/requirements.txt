@@ -1,3 +1,0 @@
-duckdb==2.0.1
-regex
-tiktoken
