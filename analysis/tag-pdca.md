@@ -115,4 +115,14 @@ v2 的复合词/短语 PDCA 见 [design/compound-phrases.md](../design/compound-
 
 结果：选择性 tokenizer 总 ID 13,235（source 12,392 + extension 658 + byte 152 + special 33）；`strict_english_word` 6,957；extension 658 = Lean 4 目录 183 + 英文小写 475；protected 339。所有大写开头的 `strict_english_word` token 都有小写 counterpart。`check_selective_tokenizer.py` PASS。
 
+
+## v7.7 常见字母与领域词表目录
+
+32 号迁移新增两张派生目录表，不写入 `tokens` / `token_tags`：
+
+- `common_alpha_tokens`（27,328 项）：直接从 `tokens` 生成的 Qwen4 源 token 子集，规则为纯 ASCII 字母、无边界空白、`source_rank ≤ 100000`，排除 20 个 Lean 4 拆分目录项字符串；覆盖常见词、技术术语、缩写（`pid`、`nano`、`src`）与代码标识符（`ViewController`）；由新选择器 `common_alpha_word` 纳入。
+- `domain_lexicon_tokens`（771 项）：人工复核的软件/ML（416）、物理（244）和单字符符号（111）词表；320 项命中源 token，451 项物化为 extension（33 项复用已有 `english_lowercase` / `lean4` extension origin）；由新选择器 `domain_lexicon` 纳入。
+
+结果：选择性 tokenizer 总 ID 34,569（source 33,308 + extension 1,076 + byte 152 + special 33）；`common_alpha_word` 27,328、`domain_lexicon` 771；protected 339。语义标签覆盖率不变（131,814 / 244,331 = 53.95%，非派生关联 363,496）。`check_schema.py` 206/206、`check_tokenizer_gate.py` 9/9、`check_selective_tokenizer.py` PASS（19 个 roundtrip 样例）。
+
 > **历史说明**：选择性 tokenizer 路线、生成脚本、配置、词表产物与检查脚本已删除；以上 v7.5–v7.7 记录仅作为历史标签库变更日志保留。当前 tokenizer 路线见 `design/byte-level-lm.md` 与 `typed_tokenizer/`。

@@ -24,6 +24,8 @@ v5 增加复合词分解、短语标签和活动复合词；v6 将 `programming.
 
 v7.5 为大小写配对和 Lean 4 大写 token 补充 `language.en.word`，并为 `i` 及其空白变体补齐 `language.en`、`form.complete_word`、`language.en.length.1`；非派生关联增至 363,496，覆盖 131,814 个 token。
 
+v7.7 新增派生目录 `common_alpha_tokens`（27,328 项）和 `domain_lexicon_tokens`（771 项），仅供历史选择性 tokenizer 使用，不写入 `tokens` / `token_tags`，因此标签语义覆盖率不变；旧选择性词表及产物已随路线切换删除。
+
 ```sql
 SELECT dimension_id, tag_id, label_zh, assignable,
        direct_tokens, expanded_tokens

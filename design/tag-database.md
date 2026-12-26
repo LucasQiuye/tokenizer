@@ -2,7 +2,7 @@
 
 **状态** v2 已实施
 
-一个 DuckDB 文件保存规范化后的分类数据。`tokens` 保存 Qwen4 词表，`trim_tokens` / `trim_token_variants` 保存按空白规范化后的派生目录，`dimensions` 和 `tags` 保存分类目录，`token_tags` 保存赋值，`tag_evidence` 保存逐条证据。操作符元数据在 `operator_specs`；Lean 4 目录与 Qwen4 来源隔离在 `lean4_tokens`、`lean4_token_roles`、`lean4_token_matches`；英文小写补充目录在 `english_lowercase_tokens`，只供选择性 tokenizer 的 `extension` 层使用；约束、复核和覆盖统计由 `tag_requirements`、`tag_exclusion_*`、`token_reviews` 及视图表达。
+一个 DuckDB 文件保存规范化后的分类数据。`tokens` 保存 Qwen4 词表，`trim_tokens` / `trim_token_variants` 保存按空白规范化后的派生目录，`dimensions` 和 `tags` 保存分类目录，`token_tags` 保存赋值，`tag_evidence` 保存逐条证据。操作符元数据在 `operator_specs`；Lean 4 目录与 Qwen4 来源隔离在 `lean4_tokens`、`lean4_token_roles`、`lean4_token_matches`；英文小写补充目录在 `english_lowercase_tokens`，常见字母目录在 `common_alpha_tokens`，软件/物理/符号领域目录在 `domain_lexicon_tokens`，它们只供已删除的历史选择性 tokenizer 使用；约束、复核和覆盖统计由 `tag_requirements`、`tag_exclusion_*`、`token_reviews` 及视图表达。
 
 完整 DDL 见 [schema-v2.sql](../analysis/schema-v2.sql)，实际库检查见 [check_schema.py](../analysis/check_schema.py)。
 
@@ -159,6 +159,33 @@ Qwen4 tokenizer 文件（`tiktoken.model`、`tokenizer_config.json`、`tokenizat
 
 这些行是选择性 tokenizer 的派生目录，**不会写入 `tokens`，也不会写入 `token_tags`**。由迁移 31 生成，覆盖无 Qwen4 源小写配对的 `language.en.word` 大写 token；`injection`、`binder` 由 Lean 4 目录提供，不在此表。
 
+### `common_alpha_tokens`
+
+| 字段 | 类型 | 用途 |
+| --- | --- | --- |
+| `token_text` | `VARCHAR` | 主键，Qwen4 源 token 文本。 |
+| `origin` | `VARCHAR` | 固定为 `qwen4`。 |
+| `source_id` | `VARCHAR` | 固定为 `qwen4-common-alpha-v1`。 |
+| `source` | `VARCHAR` | 规则说明，不能为空。 |
+| `locator` | `VARCHAR` | token 文本。 |
+| `details` | `JSON` | `source_rank`、`token_id`、`rule`。 |
+
+这些行是选择性 tokenizer 的派生目录，**不会写入 `tokens`，也不会写入 `token_tags`**。由迁移 32 直接从 `tokens` 生成：纯 ASCII 字母、无边界空白、`source_rank ≤ 100000`，并排除 20 个 Lean 4 拆分目录项字符串，共 27,328 项；它补齐 `language.en.word` 与系统词典证据未覆盖的常见词、技术术语、缩写和代码标识符（如 `pid`、`nano`、`src`、`ViewController`）。
+
+### `domain_lexicon_tokens`
+
+| 字段 | 类型 | 用途 |
+| --- | --- | --- |
+| `token_text` | `VARCHAR` | 主键，领域术语或单字符符号。 |
+| `domain` | `VARCHAR` | `software`、`physics` 或 `symbols`。 |
+| `origin` | `VARCHAR` | `qwen4`（命中源 token）或 `supplemental`（extension）。 |
+| `source_id` | `VARCHAR` | 固定 `domain-lexicon-v1`。 |
+| `source` | `VARCHAR` | 来源说明，不能为空。 |
+| `locator` | `VARCHAR` | 条目文本。 |
+| `details` | `JSON` | `domain`、`kind`、`version`，命中源 token 时含 `source_rank`。 |
+
+这些行是选择性 tokenizer 的派生目录，**不会写入 `tokens`，也不会写入 `token_tags`**。由迁移 32 生成，共 771 项（软件/ML 416、物理 244、符号 111）：320 项命中 Qwen4 源 token，451 项在选择性词表中物化为 extension（其中 33 项已由 `english_lowercase` / `lean4` 目录物化）。
+
 ### `tag_evidence`
 
 | 字段 | 类型 | 用途 |
@@ -291,6 +318,7 @@ python3 check_tokenizer_gate.py --database <latest.duckdb>
 29. `29-lean4-math.sql`：Lean 4 数学符号组 `lean4.math`。
 30. `30-english-word-supplement.sql`：为大小写配对和 Lean 4 大写 token 补充 `language.en.word`，并传播到空白变体。
 31. `31-english-lowercase-catalog.sql`：生成 `english_lowercase_tokens` 派生目录，为 475 个无源小写配对的大写 token 提供选择性词表的小写 extension。
+32. `32-english-dictionary-and-domain-catalog.sql`：生成 `common_alpha_tokens`（27,328 项）和 `domain_lexicon_tokens`（771 项）派生目录，补齐 Qwen4 常见字母词、软件/物理领域术语与单字符符号。
 
 分段执行是为了避开 DuckDB 1.5.0 在单连接长事务中的崩溃；每段都通过 CLI 独立运行。
 

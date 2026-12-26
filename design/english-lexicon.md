@@ -1,7 +1,7 @@
 # 英文词典扩展
 
-**状态** v7.5 已实施  
-**迁移** [23-english-lexicon.sql](../analysis/migrate-v2/23-english-lexicon.sql) · [25-english-word.sql](../analysis/migrate-v2/25-english-word.sql) · [30-english-word-supplement.sql](../analysis/migrate-v2/30-english-word-supplement.sql)  
+**状态** v7.7 已实施  
+**迁移** [23-english-lexicon.sql](../analysis/migrate-v2/23-english-lexicon.sql) · [25-english-word.sql](../analysis/migrate-v2/25-english-word.sql) · [30-english-word-supplement.sql](../analysis/migrate-v2/30-english-word-supplement.sql) · [31-english-lowercase-catalog.sql](../analysis/migrate-v2/31-english-lowercase-catalog.sql) · [32-english-dictionary-and-domain-catalog.sql](../analysis/migrate-v2/32-english-dictionary-and-domain-catalog.sql)  
 **实际库** [token-tags.duckdb](../analysis/token-tags.duckdb)
 
 本方案补 `language.en` 与 `form.complete_word`，并删除对应的 `form.word_fragment`。词频门槛直接使用 Qwen tokenizer 的 `source_rank`，不引入外部频率语料。
@@ -76,6 +76,10 @@ language
 其中 `i` 及其两个空白变体原来没有任何英文标签，迁移同时补上 `language.en`、`form.complete_word` 和 `language.en.length.1`。`injection`、`binder` 是 Qwen4 词表外的 Lean 4 extension，无法写入 `token_tags`，历史上由已删除的选择性词表配置显式列出。补充证据统一记为 `manual_english_word_supplement_v1` / `english_word_case_variant_supplement`。
 
 > **历史说明**：选择性 tokenizer 路线已删除；以下 31/32 号迁移的目录表仅保留在旧标签库中，不参与新 tokenizer 构建。
+
+选择性词表侧，31 号迁移的 `english_lowercase_tokens` 目录为剩余 475 个没有 Qwen4 源小写形式的大写 `language.en.word` token 物化小写 extension（不写入 `tokens` / `token_tags`）；历史上由已删除的 `strict_english_word` 选择器纳入词表；每个小写 entry 的原始大写 token 与 `token_id` 保存在该表 `details` 的 `paired_token` / `paired_token_id` 字段。
+
+32 号迁移新增 `common_alpha_tokens`（27,328 项）派生目录，直接取 Qwen4 源 token 中纯 ASCII 字母、无边界空白、`source_rank ≤ 100000` 的条目（排除 20 个 Lean 4 拆分目录项字符串），覆盖 `language.en.word` 与系统词典证据未覆盖的常见词、技术术语、缩写和代码标识符（如 `pipeline`、`software`、`algorithm`、`lines`、`Avg`、`Max`、`Std`、`GPU`、`pid`、`nano`、`src`、`ViewController`）；不改写 `language.en.word` 标签及其形式化证明。同迁移的 `domain_lexicon_tokens`（771 项）覆盖软件/ML、物理术语和单字符符号。二者均为历史选择性词表的目录，旧路线已移除。
 
 典型反例（只有宽 `language.en`，没有 `language.en.word`）：
 
