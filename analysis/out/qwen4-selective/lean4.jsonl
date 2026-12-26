@@ -174,7 +174,6 @@
 {"text":"have","origin":"qwen4","roles":["lean4.term"],"id":2124,"source_id":18443,"source_rank":18443,"extension":false,"protected":true,"split":false,"pieces":[]}
 {"text":"if","origin":"qwen4","roles":["lean4.term"],"id":116,"source_id":331,"source_rank":331,"extension":false,"protected":true,"split":false,"pieces":[]}
 {"text":"import","origin":"qwen4","roles":["lean4.declaration"],"id":139,"source_id":464,"source_rank":464,"extension":false,"protected":true,"split":false,"pieces":[]}
-{"text":"in","origin":"qwen4","roles":["lean4.term"],"id":104,"source_id":258,"source_rank":258,"extension":false,"protected":true,"split":false,"pieces":[]}
 {"text":"induction","origin":"qwen4","roles":["lean4.tactic"],"id":12649,"source_id":null,"source_rank":null,"extension":true,"protected":true,"split":false,"pieces":[]}
 {"text":"inductive","origin":"supplemental","roles":["lean4.declaration"],"id":12650,"source_id":null,"source_rank":null,"extension":true,"protected":true,"split":false,"pieces":[]}
 {"text":"infix","origin":"qwen4","roles":["lean4.syntax"],"id":12652,"source_id":null,"source_rank":null,"extension":true,"protected":true,"split":false,"pieces":[]}

@@ -32,7 +32,6 @@ import regex
 HERE = Path(__file__).resolve().parent
 QWEN4 = HERE.parents[1] / "assets" / "qwen4-35b-a3b"
 QWEN3 = HERE / "qwen3-0.6b-tokenizer.json"
-SELECTIVE = HERE.parents[1] / "analysis" / "out" / "qwen4-selective"
 UNICODE_GROUPS = {"L": "letter", "N": "number", "P": "punctuation", "S": "symbol", "M": "combining_mark"}
 
 
@@ -297,17 +296,6 @@ def token_profile(tokens: set[bytes]) -> dict:
     }
 
 
-def load_selective(path: Path):
-    import sys
-
-    root = str(HERE.parents[1])
-    if root not in sys.path:
-        sys.path.insert(0, root)
-    from analysis.selective_tokenizer_runtime import SelectiveTokenizer
-
-    return SelectiveTokenizer.load(path)
-
-
 def load_qwen4() -> tuple[dict[bytes, int], str, dict[str, int]]:
     ranks: dict[bytes, int] = {}
     for line in (QWEN4 / "tiktoken.model").read_text().splitlines():
@@ -346,14 +334,12 @@ SAMPLES = {
 }
 
 
-def compression(tokenizer: ByteLevelBPE, qwen3: ByteLevelBPE | None, selective, qwen4: Qwen4Encoder) -> None:
+def compression(tokenizer: ByteLevelBPE, qwen3: ByteLevelBPE | None, qwen4: Qwen4Encoder) -> None:
     print("\n[compression: tokens per sample, bytes/token in brackets]")
     header = f"{'sample':<14}{'bytes':>6}{'chars':>6}{'pocket':>18}"
     if qwen3:
         header += f"{'qwen3':>18}"
     header += f"{'qwen4':>18}"
-    if selective:
-        header += f"{'selective':>18}"
     if qwen3:
         header += f"{'vs qwen3':>10}"
     print(header)
@@ -365,22 +351,17 @@ def compression(tokenizer: ByteLevelBPE, qwen3: ByteLevelBPE | None, selective, 
             raise ValueError(f"roundtrip failed on {name!r}")
         qwen3_ids = qwen3.encode(text) if qwen3 else None
         qwen4_ids = qwen4.encode(text)
-        selective_ids = selective.encode(text, allowed_special="all") if selective else None
         cell = lambda ids: f"{len(ids)} ({raw / len(ids):.2f})"
         line = f"{name:<14}{raw:>6}{len(text):>6}{cell(pocket_ids):>18}"
         if qwen3_ids is not None:
             line += f"{cell(qwen3_ids):>18}"
         line += f"{cell(qwen4_ids):>18}"
-        if selective_ids is not None:
-            line += f"{cell(selective_ids):>18}"
         if qwen3_ids is not None:
             line += f"{len(pocket_ids) / len(qwen3_ids) - 1:>+9.1%}"
             total["pocket"] += len(pocket_ids)
             total["qwen3"] += len(qwen3_ids)
             total["qwen4"] += len(qwen4_ids)
             total["bytes"] += raw
-            if selective_ids is not None:
-                total["selective"] += len(selective_ids)
         print(line)
     if qwen3:
         line = (
@@ -388,8 +369,6 @@ def compression(tokenizer: ByteLevelBPE, qwen3: ByteLevelBPE | None, selective, 
             f"qwen3 {total['qwen3']} ({total['bytes'] / total['qwen3']:.2f} b/t), "
             f"qwen4 {total['qwen4']} ({total['bytes'] / total['qwen4']:.2f} b/t)"
         )
-        if selective:
-            line += f", selective {total['selective']} ({total['bytes'] / total['selective']:.2f} b/t)"
         print(line)
 
 
@@ -404,7 +383,6 @@ def main() -> None:
     tokenizer_config = json.loads((args.dir / "tokenizer_config.json").read_text())
     qwen4 = Qwen4Encoder()
     qwen3 = ByteLevelBPE.from_file(args.qwen3) if args.qwen3.exists() else None
-    selective = load_selective(SELECTIVE) if SELECTIVE.exists() else None
 
     print(f"Unicode {unicodedata.unidata_version}")
     print(f"base tokens: {len(tokenizer.vocab):,}")
@@ -516,71 +494,7 @@ def main() -> None:
     dropped = sorted(pocket_tokens - qwen4_tokens, key=len, reverse=True)[:8]
     print("pocket tokens absent from Qwen4 (longest):", [data.decode("utf-8", "replace") for data in dropped])
 
-    if selective is not None:
-        special_ids = set(selective.special_tokens.values())
-        selective_tokens = {
-            selective.decode_single_token_bytes(token_id)
-            for token_id in range(selective.n_vocab)
-            if token_id not in special_ids
-        }
-        qwen4_profile = token_profile(qwen4_tokens)
-        selective_profile = token_profile(selective_tokens)
-        pocket_profile = token_profile(pocket_tokens)
-        lean4_entries = []
-        lean4_path = SELECTIVE / "lean4.jsonl"
-        if lean4_path.exists():
-            lean4_entries = [
-                json.loads(line)
-                for line in lean4_path.read_text(encoding="utf-8").splitlines()
-                if line.strip()
-            ]
-        catalog_extensions = [
-            row["text"]
-            for row in selective.rows
-            if row["tier"] == "extension"
-        ]
-        lean4_dense = "theorem add_comm (a b : Nat) : a + b = b + a := by\n  exact Nat.add_comm a b\n#check_assertions linter.unusedVariables linter.unreachableTactic\n@[simp, implemented_by] noncomputable def foo := maxHeartbeats 400000\n#show_deprecated_modules register_tactic_tag wellFoundedRelation\n"
-        print("\n[comparison with our tokenizers]")
-        print(f"{'item':<26}{'Qwen4':>12}{'selective':>12}{'MNN-Pocket':>13}")
-        rows = [
-            ("total ids", 248320, selective.n_vocab, len(tokenizer.vocab) + len(tokenizer.added)),
-            ("base tokens", len(qwen4_tokens), len(selective_tokens), len(tokenizer.vocab)),
-            ("named specials", 33, len(selective.special_tokens), len(tokenizer.added)),
-            ("reserved / catalog", 243, len(catalog_extensions), 0),
-            ("non-byte / merges", len(qwen4_tokens) - 256, len(selective_tokens) - 256, len(tokenizer.merges)),
-            ("single Han", len(qwen4_profile["single_han"]), len(selective_profile["single_han"]), len(pocket_profile["single_han"])),
-            ("multi Han", qwen4_profile["multi_han"], selective_profile["multi_han"], pocket_profile["multi_han"]),
-            ("single kana", len(qwen4_profile["single_kana"]), len(selective_profile["single_kana"]), len(pocket_profile["single_kana"])),
-            ("GB2312 L1 single", qwen4_profile["gb1"], selective_profile["gb1"], pocket_profile["gb1"]),
-            ("GB2312 L2 single", qwen4_profile["gb2"], selective_profile["gb2"], pocket_profile["gb2"]),
-            ("emoji tokens/unique", f"{qwen4_profile['emoji_tokens']}/{qwen4_profile['emoji_unique']}", f"{selective_profile['emoji_tokens']}/{selective_profile['emoji_unique']}", f"{pocket_profile['emoji_tokens']}/{pocket_profile['emoji_unique']}"),
-            ("leading-space tokens", qwen4_profile["leading_space"], selective_profile["leading_space"], pocket_profile["leading_space"]),
-            ("longest token bytes", qwen4_profile["max_len"], selective_profile["max_len"], pocket_profile["max_len"]),
-        ]
-        for label, *values in rows:
-            print(f"{label:<26}{values[0]:>12,}{values[1]:>12,}{values[2]:>13,}" if all(isinstance(value, int) for value in values) else f"{label:<26}{str(values[0]):>12}{str(values[1]):>12}{str(values[2]):>13}")
-        print("embedding params at hidden 896:", {name: count * 896 for name, count in (("qwen4", 248320), ("selective", selective.n_vocab), ("pocket", len(tokenizer.vocab) + len(tokenizer.added)))})
-        print(f"selective tokens also in Qwen4: {len(selective_tokens & qwen4_tokens):,}/{len(selective_tokens):,}")
-        print(f"selective tokens also in pocket: {len(selective_tokens & pocket_tokens):,}/{len(selective_tokens):,}")
-        qwen4_rank_by_token = {data: token_id for data, token_id in load_qwen4()[0].items()}
-        same_qwen4 = sum(
-            1
-            for row in selective.rows
-            if qwen4_rank_by_token.get(bytes.fromhex(row["bytes_hex"])) == row["id"]
-        )
-        print(f"selective ids shared with Qwen4: {same_qwen4:,}/{len(selective_tokens):,}")
-        print("\n[Lean 4]")
-        for name, encoder in (("pocket", tokenizer), ("qwen3", qwen3), ("qwen4", qwen4), ("selective", selective)):
-            if encoder is None:
-                continue
-            dense = len(encoder.encode(lean4_dense))
-            catalog = sum(len(encoder.encode(entry["text"])) for entry in lean4_entries)
-            singles = sum(1 for entry in lean4_entries if len(encoder.encode(entry["text"])) == 1)
-            print(f"{name}: dense sample {dense} tokens; {len(lean4_entries)} catalog strings {catalog} ids ({singles} single-token)")
-        example = "hello world 人工智能"
-        print("\nmixed example:", {name: [encoder.decode([token_id]) for token_id in encoder.encode(example)] for name, encoder in (("pocket", tokenizer), ("qwen4", qwen4), ("selective", selective))})
-
-    compression(tokenizer, qwen3, selective, qwen4)
+    compression(tokenizer, qwen3, qwen4)
 
     print("\n[sample encodings (pocket)]")
     for name in ("中文段落", "Python 代码", "JSON"):

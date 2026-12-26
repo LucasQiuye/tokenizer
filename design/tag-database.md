@@ -247,7 +247,7 @@ python3 analysis/fetch_v1_inputs.py --cache analysis/.cache/tokenizer
 3. 运行 `batch_semantic_tags.py`、`tag_chinese_length.py`、`tag_language_lengths.py`、`refine_token_tags.py`；
 4. 用 `rebuild-v2.sh` 执行 `01`–`29` 静态迁移；
 5. 运行 `check_schema.py`、`check_tokenizer_gate.py`；
-6. 生成 `analysis/out/qwen4-selective` 和 `web/server/data/tokens.json.gz`。
+6. 导出历史标签浏览器的 `web/server/data/tokens.json.gz`（选择性 tokenizer 产物已不再生成）。
 
 v2/v3 迁移仍可由 [rebuild-v2.sh](../analysis/rebuild-v2.sh) 单独执行：
 

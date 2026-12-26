@@ -73,9 +73,9 @@ language
 - 小写形式：`i`、`char`、`fin`、`variables`、`kernel`、`eq`、`vars`、`sigma`、`mod`、`option`
 - 首字母大写 / Lean 4 类型：`Mod`、`Char`、`Option`、`Fin`、`Variables`、`Kernel`、`Eq`、`Vars`、`Thunk`、`Sigma`、`Founded`
 
-其中 `i` 及其两个空白变体原来没有任何英文标签，迁移同时补上 `language.en`、`form.complete_word` 和 `language.en.length.1`。`injection`、`binder` 是 Qwen4 词表外的 Lean 4 extension，无法写入 `token_tags`，由 `configs/qwen4-selective.toml` 的 `strict_english_word` 选择器显式列出。补充证据统一记为 `manual_english_word_supplement_v1` / `english_word_case_variant_supplement`。
+其中 `i` 及其两个空白变体原来没有任何英文标签，迁移同时补上 `language.en`、`form.complete_word` 和 `language.en.length.1`。`injection`、`binder` 是 Qwen4 词表外的 Lean 4 extension，无法写入 `token_tags`，历史上由已删除的选择性词表配置显式列出。补充证据统一记为 `manual_english_word_supplement_v1` / `english_word_case_variant_supplement`。
 
-选择性词表侧，31 号迁移的 `english_lowercase_tokens` 目录为剩余 475 个没有 Qwen4 源小写形式的大写 `language.en.word` token 物化小写 extension（不写入 `tokens` / `token_tags`），由 `english_lowercase` catalog 和 `strict_english_word` 选择器纳入词表；每个小写 entry 的原始大写 token 与 `token_id` 保存在该表 `details` 的 `paired_token` / `paired_token_id` 字段。
+> **历史说明**：选择性 tokenizer 路线已删除；以下 31/32 号迁移的目录表仅保留在旧标签库中，不参与新 tokenizer 构建。
 
 典型反例（只有宽 `language.en`，没有 `language.en.word`）：
 

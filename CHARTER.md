@@ -1,6 +1,6 @@
 # token-tags 项目宪章
 
-**状态** 草案 v0.1  
+**状态** 历史标签库宪章（选择性 tokenizer 已移除；新路线见 `design/byte-level-lm.md`）  
 **适用范围** `token-tags.duckdb`、`analysis/` 门禁、`formalization/` 证明、`design/` 方案  
 **效力** 本文收敛项目硬约束，供审阅和展开细节；规范文本以 `.specify/memory/constitution.md` 为准。
 

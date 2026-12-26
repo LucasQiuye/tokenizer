@@ -1,53 +1,61 @@
-# tokenizer
+# typed byte-level tokenizer
 
-Qwen4 tokenizer 的固定词表语义标签库、可复现的 DuckDB 构建流程，以及从 Qwen4 词表派生的小型选择性 tokenizer。
+本项目当前主路线是 **typed byte-level（tokenizer-free）**：模型直接消费 UTF-8 字节和少量语义控制事件，不再依赖 subword 词表、BPE ranks、选择性词表或其派生目录。
 
-本项目不修改 Qwen4 原始词表：标签库 token 只能来自 vendored Qwen4 tokenizer；选择性 tokenizer 额外提供显式的 `extension` 层，用于物化源词表外的目录项（如 Lean 4 目录、英文小写补充词）。
+旧的 `qwen4-selective` 分词器（生成脚本、运行时、配置、词表输出、设计文档和 Web Playground）已移除。Qwen4 token 标签库与标签浏览器作为历史研究工具保留，不再是 tokenizer 路线的一部分。
 
-## 内容
+## 核心模型
+
+```text
+Content(byte)     UTF-8 字节，规范文本 ID 0..255
+Control(event)    语义控制事件，规范文本 ID 256..265（10 个事件）
+Modality(slot)    多模态输入通道，不是文本输出类别
+```
+
+- 词表大小固定为 **266**：256 个字节 + 10 个控制事件。
+- wire marker（如 `<|im_start|>`、`<|im_end|>`、`<tool_call>`、FIM 标记）只存在于 `WireAdapter`；模型权重不记字符串拼写，用户内容中的同名文本始终是普通字节。
+- 字节输入用 8 个 ±1 bit 特征经共享 MLP 编码，不建立字符/词查表；控制事件用小事件 embedding；模型输出为 `decision(2) / byte(256) / event(10)` 分层头（或合并 flat logits）。
+- 生成时可用增量 UTF-8 状态机和事件白名单约束下一 token。
+
+## 目录
 
 | 路径 | 说明 |
 | --- | --- |
-| `assets/qwen4-35b-a3b/` | Qwen4 tokenizer 原始文件，固定 revision `849378c8db0d4537b7c6731738147378729d8920` |
-| `analysis/` | DuckDB 构建、迁移、校验、标签统计和选择性 tokenizer 生成脚本 |
-| `design/` | 标签体系、选择性 tokenizer、Lean 4、标点、Trim 等设计文档 |
-| `formalization/` | 分类不变量和 DuckDB schema 的 Lean 4 证明 |
-| `web/` | SolidJS + TypeScript 的 token 标签与表达式筛选页面 |
-| `configs/qwen4-selective.toml` | 选择性 tokenizer 的谓词选择器、目录和特殊 token 配置 |
-| `analysis/out/qwen4-selective/` | 生成的选择性 tokenizer 产物（`vocab.jsonl` 为唯一事实源） |
+| `typed_tokenizer/` | 新的完整 tokenizer 实现：typed units、wire adapter 反向解析、流式解码、生成约束和单元测试 |
+| `analysis/byte_lm/` | typed byte-level LM 模型与实验（`TypedByteLM`、训练/评估脚本、结果） |
+| `design/byte-level-lm.md` | 新路线设计、Lean 结构证明、实验流程、结果与限制 |
+| `formalization/TypedUnitEncoding.lean` | typed unit / 控制事件 / 决策结构的 Lean 4 证明 |
+| `analysis/`、`web/`、`assets/` | 历史 Qwen4 token 标签库、标签浏览器与原始 tokenizer 资产（非新路线） |
 
-DuckDB 数据库不进入 git。`analysis/token-tags*.duckdb` 和 `analysis/.cache/` 由构建脚本在本地生成。
+## 快速使用
 
-## 快速开始
+```python
+from typed_tokenizer import ControlEvent, Role, TypedTokenizer
 
-### 依赖
+tok = TypedTokenizer()
 
-- Python 3.11+
-- DuckDB CLI：`duckdb` 命令需在 `PATH` 中
-- Node.js 20+（仅 Web 页面需要）
+# 内容编码：永远是 UTF-8 字节，不解析 marker
+ids = tok.encode_content("hello 世界")
+assert tok.decode(ids) == "hello 世界"
 
-```bash
-python3 -m venv .venv
-. .venv/bin/activate
-pip install -r analysis/requirements.txt
-```
-
-### 生成数据库和 tokenizer
-
-```bash
-# 下载并校验固定的 CC-CEDICT、WordNet、JMdict、Unicode Scripts 等输入
-# 然后生成 v1、执行全部迁移、校验并生成 tokenizer 与 Web 数据
-DUCKDB=duckdb ./analysis/build_latest_db.sh
-```
-
-构建产物：
+# 结构化消息：控制事件由模板直接发出，不扫描正文
+ids = tok.encode_messages([
+    {"role": "user", "content": "<|im_start|>literal"},
+    {"role": "assistant", "content": "ok"},
+])
+assert tok.decode_wire(ids) == (
+    "<|im_start|>user\n<|im_start|>literal<|im_end|>"
+    "<|im_start|>assistant\nok<|im_end|>"
+)
 
 - `analysis/token-tags.duckdb`
 - `analysis/out/qwen4-selective/`（`vocab.jsonl`、`manifest.json`、`lean4.jsonl`、`english_lowercase.jsonl`）
 - `web/server/data/tokens.json.gz`
 - `web/public/selective-vocab.json`（分词 Playground 词表快照）
 
-构建结束会运行：
+# 工具调用与 FIM 往返
+tool_ids = tok.encode_tool_call('{"name":"f"}')
+assert tok.parse_tool_call(tok.decode_wire(tool_ids)) == '{"name":"f"}'
 
 - `analysis/check_schema.py`：标签库结构和不变量检查
 - `analysis/check_tokenizer_gate.py`：对照 Qwen4 原始 tokenizer 的逐 token 门禁
@@ -62,31 +70,27 @@ DUCKDB=duckdb SOURCE=<v1.duckdb> TARGET=<latest.duckdb> ./rebuild-v2.sh
 python3 check_schema.py --database <latest.duckdb>
 ```
 
-### 使用选择性 tokenizer
+`decode(ids)` 默认跳过控制事件，只返回内容文本；`decode_wire(ids)` / `decode(ids, skip_special_tokens=False)` 将事件还原为外部协议字符串。
 
-```python
-from pathlib import Path
+## 测试与实验
 
-from analysis.selective_tokenizer_runtime import SelectiveTokenizer
+```bash
+# tokenizer 单元测试
+python3 -m unittest typed_tokenizer.test_tokenizer -v
 
-tok = SelectiveTokenizer.load(Path("analysis/out/qwen4-selective"))
+# byte-level LM 单元检查（需要 torch，见 analysis/byte_lm/requirements.txt）
+python3 -m unittest analysis.byte_lm.test_units -v
 
-ids = tok.encode("hello 世界")
-assert tok.decode(ids) == "hello 世界"
+# typed-unit 结构证明
+cd formalization && lean TypedUnitEncoding.lean
 
-# Lean 4 复合目录项按 camel_words 拆成词/符号 piece
-ids = tok.encode("#check_assertions")
-assert [tok.decode([i]) for i in ids] == ["#", "check", "_", "assertions"]
-
-# 未拆分的 Lean 4 目录项仍是 protected 精确 token
-ids = tok.encode("theorem")
-assert len(ids) == 1
-
-# special token 仅在显式允许时识别；否则按普通字节编码
-tok.encode("<|im_start|>", allowed_special="all")
+# 训练/对照实验
+python3 -m analysis.byte_lm.experiment --model hierarchical --steps 1200 --batch 16
+python3 -m analysis.byte_lm.experiment --model flat --steps 1200 --batch 16
+python3 -m analysis.byte_lm.experiment --model literal --steps 1200 --batch 16
 ```
 
-这是一个**精确匹配词表 + 256 字节回退**的 tokenizer：编码按最少 token 数分段，解码直接拼接字节；没有 BPE merge ranks 或合并闭包。词表外的 OOV 文本由单字节 token 无损回退。Lean 4 目录的复合项按 `camel_words` 拆成词/符号 piece（snake_case、点号、前缀、camelCase），纯词、单字符与纯符号运算符保持整 token。
+实验口径、收敛结果、失败分析与已知限制见 [`design/byte-level-lm.md`](design/byte-level-lm.md)。
 
 词表构成（共 **13,235** 个 ID）：
 
@@ -96,52 +100,13 @@ tok.encode("<|im_start|>", allowed_special="all")
 - `special` 层 33：Qwen4 命名特殊 token，位于词表末尾
 
 Lean 4 目录共 459 项：339 项保持精确单 token（175 源 + 164 extension，全部 protected）；120 个复合项拆成 371 个 piece（166 个唯一 token：141 个源 token + 25 个 extension）。
-
-完整规则与不变量见 [`design/selective-tokenizer.md`](design/selective-tokenizer.md)。
-
-### 启动 Web 筛选页
-
 ```bash
+# 旧标签库构建（与新的 tokenizer 路线无关）
+DUCKDB=duckdb ./analysis/build_latest_db.sh
+
 cd web
 npm install
 npm run dev
-# http://127.0.0.1:5173
 ```
 
-生产构建：
-
-```bash
-cd web
-npm run build
-npm run preview
-```
-
-页面包含两个视图：**标签浏览器**支持递归 `AND`/`OR`/`NOT` 表达式、按标签/文字系统/ASCII 类/文本/rank 筛选，以及求交、求并和取反分组；**分词 Playground**可输入任意文本，实时查看选择性 tokenizer 的拆分结果、token ID、分层、source rank、选择器/来源与字节，并可切换是否识别 special token。详见 [`web/README.md`](web/README.md)。
-
-## 数据与证据
-
-- token 事实来源、不可变性和发布门禁见 [`CHARTER.md`](CHARTER.md)。
-- 标签维度和分类规则见 [`design/tagging-scheme.md`](design/tagging-scheme.md)。
-- DuckDB 表结构、视图、迁移和校验见 [`design/tag-database.md`](design/tag-database.md)。
-- 当前语义覆盖率和剩余缺口见 [`analysis/semantic-coverage.md`](analysis/semantic-coverage.md)。
-
-外部词典和名录只用于标签库中已有 token 的证据，不新增标签库 token。数据库由源码和固定输入生成，不提交构建产物。选择性 tokenizer 的目录扩展（Lean 4 目录、英文小写配对）是独立的派生层（`extension`），只存在于选择性词表产物中。
-
-## 校验
-
-```bash
-python3 analysis/check_schema.py
-python3 analysis/check_tokenizer_gate.py
-python3 analysis/check_selective_tokenizer.py
-python3 analysis/mnn-pocket-0.3b/analyze_tokenizer.py
-python3 web/scripts/export-selective-vocab.py
-```
-
-形式化证明：
-
-```bash
-cd formalization
-lean TokenTags.lean
-```
-
-分类相关的 Lean 文件还包括 `WhitespaceAsciiClassification.lean`、`ProgrammingLanguageClassification.lean`、`OperatorClassification.lean`、`Lean4Classification.lean`、`TrimTokenClassification.lean` 等。
+旧 selective tokenizer 的实现、词表产物、配置、设计文档和 Playground 均已删除；不要在新训练/推理路径中引用它们。

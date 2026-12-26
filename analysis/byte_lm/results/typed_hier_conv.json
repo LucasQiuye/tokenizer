@@ -1,0 +1,475 @@
+{
+  "name": "typed_hier_conv",
+  "mode": "hierarchical",
+  "params": 518028,
+  "d": 128,
+  "layers": 2,
+  "ffn_hidden": [
+    512,
+    512
+  ],
+  "steps": 20000,
+  "batch": 16,
+  "lr": 0.001,
+  "seed": 0,
+  "pos_len": 136,
+  "num_events": 10,
+  "train_samples": 3492,
+  "val_samples": 187,
+  "source_content_bytes": 128,
+  "record_template": {
+    "content_bytes": 64,
+    "records_per_sample": 2,
+    "events_per_record": 4
+  },
+  "elapsed_s": 331.92,
+  "final": {
+    "samples": 187,
+    "source_content_bytes": 23936,
+    "total_nll_sum": 40468.777099609375,
+    "total_bits_per_content_byte": 2.439175469270024,
+    "total_nats_per_content_byte": 1.6907075994154985,
+    "target_nats_per_valid_unit": 1.6030412794458062,
+    "target_bits_per_valid_unit": 2.312699704196764,
+    "content_bits_per_content_target": 2.4384849046649038,
+    "event_bits_per_event_target": 5.712244901955906e-06,
+    "decision_bits_per_valid_unit": 0.0006544659095976367,
+    "decision_accuracy": 0.9999207763913647,
+    "content_accuracy": 0.6120070187165776,
+    "event_accuracy": 1.0,
+    "counts": {
+      "valid": 25245,
+      "content": 23936,
+      "event": 1309
+    }
+  },
+  "log": [
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 59022.099365234375,
+      "total_bits_per_content_byte": 3.557440259737603,
+      "total_nats_per_content_byte": 2.465829686047559,
+      "target_nats_per_valid_unit": 2.3379718504747227,
+      "target_bits_per_valid_unit": 3.372980394417876,
+      "content_bits_per_content_target": 3.5570746632489887,
+      "event_bits_per_event_target": 0.00026366383556741883,
+      "decision_bits_per_valid_unit": 0.0003329597865009704,
+      "decision_accuracy": 1.0,
+      "content_accuracy": 0.3614221256684492,
+      "event_accuracy": 1.0,
+      "counts": {
+        "valid": 25245,
+        "content": 23936,
+        "event": 1309
+      },
+      "step": 1000
+    },
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 53913.7158203125,
+      "total_bits_per_content_byte": 3.2495425488745697,
+      "total_nats_per_content_byte": 2.252411255861986,
+      "target_nats_per_valid_unit": 2.135619561113587,
+      "target_bits_per_valid_unit": 3.0810477500440365,
+      "content_bits_per_content_target": 3.2494213847978037,
+      "event_bits_per_event_target": 0.00019381401552111778,
+      "decision_bits_per_valid_unit": 0.00010482265716086203,
+      "decision_accuracy": 1.0,
+      "content_accuracy": 0.4238803475935829,
+      "event_accuracy": 1.0,
+      "counts": {
+        "valid": 25245,
+        "content": 23936,
+        "event": 1309
+      },
+      "step": 2000
+    },
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 48842.073486328125,
+      "total_bits_per_content_byte": 2.943859341805645,
+      "total_nats_per_content_byte": 2.040527802737639,
+      "target_nats_per_valid_unit": 1.934722657410502,
+      "target_bits_per_valid_unit": 2.7912147833416485,
+      "content_bits_per_content_target": 2.943773258510882,
+      "event_bits_per_event_target": 8.139037817361656e-05,
+      "decision_bits_per_valid_unit": 7.745937201456738e-05,
+      "decision_accuracy": 1.0,
+      "content_accuracy": 0.48295454545454547,
+      "event_accuracy": 1.0,
+      "counts": {
+        "valid": 25245,
+        "content": 23936,
+        "event": 1309
+      },
+      "step": 3000
+    },
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 43906.708251953125,
+      "total_bits_per_content_byte": 2.646389967281555,
+      "total_nats_per_content_byte": 1.8343377444833358,
+      "target_nats_per_valid_unit": 1.7392239355101258,
+      "target_bits_per_valid_unit": 2.5091697467558447,
+      "content_bits_per_content_target": 2.6463149497368192,
+      "event_bits_per_event_target": 0.0003174431267394422,
+      "decision_bits_per_valid_unit": 5.465138855704893e-05,
+      "decision_accuracy": 1.0,
+      "content_accuracy": 0.5446189839572193,
+      "event_accuracy": 1.0,
+      "counts": {
+        "valid": 25245,
+        "content": 23936,
+        "event": 1309
+      },
+      "step": 4000
+    },
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 41527.18310546875,
+      "total_bits_per_content_byte": 2.502968797140195,
+      "total_nats_per_content_byte": 1.7349257647672438,
+      "target_nats_per_valid_unit": 1.644966651038572,
+      "target_bits_per_valid_unit": 2.373185229881074,
+      "content_bits_per_content_target": 2.5029193985725846,
+      "event_bits_per_event_target": 0.00013718741849593334,
+      "decision_bits_per_valid_unit": 3.9681692177399824e-05,
+      "decision_accuracy": 1.0,
+      "content_accuracy": 0.5634191176470589,
+      "event_accuracy": 1.0,
+      "counts": {
+        "valid": 25245,
+        "content": 23936,
+        "event": 1309
+      },
+      "step": 5000
+    },
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 40782.72216796875,
+      "total_bits_per_content_byte": 2.4580978871023107,
+      "total_nats_per_content_byte": 1.7038236199853254,
+      "target_nats_per_valid_unit": 1.6154772100601604,
+      "target_bits_per_valid_unit": 2.3306409596229316,
+      "content_bits_per_content_target": 2.45801139178494,
+      "event_bits_per_event_target": 8.914126818848159e-05,
+      "decision_bits_per_valid_unit": 7.739596661136399e-05,
+      "decision_accuracy": 1.0,
+      "content_accuracy": 0.5729862967914439,
+      "event_accuracy": 1.0,
+      "counts": {
+        "valid": 25245,
+        "content": 23936,
+        "event": 1309
+      },
+      "step": 6000
+    },
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 40685.39599609375,
+      "total_bits_per_content_byte": 2.4522317446594313,
+      "total_nats_per_content_byte": 1.6997575198902803,
+      "target_nats_per_valid_unit": 1.6116219447848583,
+      "target_bits_per_valid_unit": 2.325078987528942,
+      "content_bits_per_content_target": 2.452142688915857,
+      "event_bits_per_event_target": 1.3962023263199052e-05,
+      "decision_bits_per_valid_unit": 8.374473604469174e-05,
+      "decision_accuracy": 1.0,
+      "content_accuracy": 0.5733622994652406,
+      "event_accuracy": 1.0,
+      "counts": {
+        "valid": 25245,
+        "content": 23936,
+        "event": 1309
+      },
+      "step": 7000
+    },
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 40016.5322265625,
+      "total_bits_per_content_byte": 2.4119173043463866,
+      "total_nats_per_content_byte": 1.6718136792514413,
+      "target_nats_per_valid_unit": 1.5851270440309961,
+      "target_bits_per_valid_unit": 2.2868549256025,
+      "content_bits_per_content_target": 2.4115884955905766,
+      "event_bits_per_event_target": 1.7863299120694144e-05,
+      "decision_bits_per_valid_unit": 0.0003108039335332633,
+      "decision_accuracy": 0.9999207763913647,
+      "content_accuracy": 0.5891961898395722,
+      "event_accuracy": 1.0,
+      "counts": {
+        "valid": 25245,
+        "content": 23936,
+        "event": 1309
+      },
+      "step": 8000
+    },
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 39396.793212890625,
+      "total_bits_per_content_byte": 2.374563761495876,
+      "total_nats_per_content_byte": 1.6459221763406846,
+      "target_nats_per_valid_unit": 1.5605780634933897,
+      "target_bits_per_valid_unit": 2.2514382331220153,
+      "content_bits_per_content_target": 2.3742031534238293,
+      "event_bits_per_event_target": 1.2697921602702694e-05,
+      "decision_bits_per_valid_unit": 0.00034121095938336734,
+      "decision_accuracy": 0.9999207763913647,
+      "content_accuracy": 0.5968415775401069,
+      "event_accuracy": 1.0,
+      "counts": {
+        "valid": 25245,
+        "content": 23936,
+        "event": 1309
+      },
+      "step": 9000
+    },
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 39748.724853515625,
+      "total_bits_per_content_byte": 2.395775744812286,
+      "total_nats_per_content_byte": 1.660625202770539,
+      "target_nats_per_valid_unit": 1.5745187107750298,
+      "target_bits_per_valid_unit": 2.2715503358220195,
+      "content_bits_per_content_target": 2.3953026692835087,
+      "event_bits_per_event_target": 1.581229787815045e-05,
+      "decision_bits_per_valid_unit": 0.0004477154900957597,
+      "decision_accuracy": 0.9999207763913647,
+      "content_accuracy": 0.6009358288770054,
+      "event_accuracy": 1.0,
+      "counts": {
+        "valid": 25245,
+        "content": 23936,
+        "event": 1309
+      },
+      "step": 10000
+    },
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 39675.984130859375,
+      "total_bits_per_content_byte": 2.3913914416769733,
+      "total_nats_per_content_byte": 1.6575862354135769,
+      "target_nats_per_valid_unit": 1.5716373195032431,
+      "target_bits_per_valid_unit": 2.2673933669233524,
+      "content_bits_per_content_target": 2.390708926227791,
+      "event_bits_per_event_target": 9.90331322732445e-06,
+      "decision_bits_per_valid_unit": 0.0006466178996868454,
+      "decision_accuracy": 0.9998811645870469,
+      "content_accuracy": 0.5990975935828877,
+      "event_accuracy": 1.0,
+      "counts": {
+        "valid": 25245,
+        "content": 23936,
+        "event": 1309
+      },
+      "step": 11000
+    },
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 39387.296875,
+      "total_bits_per_content_byte": 2.373991388518711,
+      "total_nats_per_content_byte": 1.6455254376253343,
+      "target_nats_per_valid_unit": 1.5602018964151316,
+      "target_bits_per_valid_unit": 2.2508955387436664,
+      "content_bits_per_content_target": 2.373537310175154,
+      "event_bits_per_event_target": 8.47883422227295e-06,
+      "decision_bits_per_valid_unit": 0.0004300948327933511,
+      "decision_accuracy": 0.9998811645870469,
+      "content_accuracy": 0.6054478609625669,
+      "event_accuracy": 1.0,
+      "counts": {
+        "valid": 25245,
+        "content": 23936,
+        "event": 1309
+      },
+      "step": 12000
+    },
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 39917.8896484375,
+      "total_bits_per_content_byte": 2.4059718181213934,
+      "total_nats_per_content_byte": 1.6676925822375293,
+      "target_nats_per_valid_unit": 1.5812196335289166,
+      "target_bits_per_valid_unit": 2.281217723848432,
+      "content_bits_per_content_target": 2.4054897811009046,
+      "event_bits_per_event_target": 5.738076778461925e-06,
+      "decision_bits_per_valid_unit": 0.0004567276420065288,
+      "decision_accuracy": 0.9999207763913647,
+      "content_accuracy": 0.6017296122994652,
+      "event_accuracy": 1.0,
+      "counts": {
+        "valid": 25245,
+        "content": 23936,
+        "event": 1309
+      },
+      "step": 13000
+    },
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 39700.1826171875,
+      "total_bits_per_content_byte": 2.3928499575619417,
+      "total_nats_per_content_byte": 1.6585972015870447,
+      "target_nats_per_valid_unit": 1.572595865208457,
+      "target_bits_per_valid_unit": 2.2687762560587297,
+      "content_bits_per_content_target": 2.392089172532444,
+      "event_bits_per_event_target": 1.4869894761600728e-05,
+      "decision_bits_per_valid_unit": 0.0007205720509039265,
+      "decision_accuracy": 0.9998811645870469,
+      "content_accuracy": 0.6068265374331551,
+      "event_accuracy": 1.0,
+      "counts": {
+        "valid": 25245,
+        "content": 23936,
+        "event": 1309
+      },
+      "step": 14000
+    },
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 39925.928466796875,
+      "total_bits_per_content_byte": 2.4064563419926195,
+      "total_nats_per_content_byte": 1.6680284285927838,
+      "target_nats_per_valid_unit": 1.5815380656287137,
+      "target_bits_per_valid_unit": 2.2816771242596694,
+      "content_bits_per_content_target": 2.4056141824981574,
+      "event_bits_per_event_target": 1.6094113801945947e-05,
+      "decision_bits_per_valid_unit": 0.0007976726002452802,
+      "decision_accuracy": 0.9998811645870469,
+      "content_accuracy": 0.6036096256684492,
+      "event_accuracy": 1.0,
+      "counts": {
+        "valid": 25245,
+        "content": 23936,
+        "event": 1309
+      },
+      "step": 15000
+    },
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 40158.9521484375,
+      "total_bits_per_content_byte": 2.4205013833492632,
+      "total_nats_per_content_byte": 1.677763709409989,
+      "target_nats_per_valid_unit": 1.590768554107249,
+      "target_bits_per_valid_unit": 2.294993904212635,
+      "content_bits_per_content_target": 2.420007986276884,
+      "event_bits_per_event_target": 9.56696915585603e-06,
+      "decision_bits_per_valid_unit": 0.0004672922818471161,
+      "decision_accuracy": 0.9999207763913647,
+      "content_accuracy": 0.6084558823529411,
+      "event_accuracy": 1.0,
+      "counts": {
+        "valid": 25245,
+        "content": 23936,
+        "event": 1309
+      },
+      "step": 16000
+    },
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 40373.738525390625,
+      "total_bits_per_content_byte": 2.433447207249697,
+      "total_nats_per_content_byte": 1.6867370707466003,
+      "target_nats_per_valid_unit": 1.5992766300412211,
+      "target_bits_per_valid_unit": 2.3072684631700833,
+      "content_bits_per_content_target": 2.4328401066527645,
+      "event_bits_per_event_target": 4.732446570496647e-06,
+      "decision_bits_per_valid_unit": 0.0005753854612087029,
+      "decision_accuracy": 0.9998811645870469,
+      "content_accuracy": 0.609792780748663,
+      "event_accuracy": 1.0,
+      "counts": {
+        "valid": 25245,
+        "content": 23936,
+        "event": 1309
+      },
+      "step": 17000
+    },
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 40213.156982421875,
+      "total_bits_per_content_byte": 2.4237684724694786,
+      "total_nats_per_content_byte": 1.6800282830223043,
+      "target_nats_per_valid_unit": 1.5929157053841108,
+      "target_bits_per_valid_unit": 2.298091588711802,
+      "content_bits_per_content_target": 2.423060691205406,
+      "event_bits_per_event_target": 7.020056445361506e-06,
+      "decision_bits_per_valid_unit": 0.0006706966524745099,
+      "decision_accuracy": 0.9999207763913647,
+      "content_accuracy": 0.6107118983957219,
+      "event_accuracy": 1.0,
+      "counts": {
+        "valid": 25245,
+        "content": 23936,
+        "event": 1309
+      },
+      "step": 18000
+    },
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 40396.779296875,
+      "total_bits_per_content_byte": 2.434835944163081,
+      "total_nats_per_content_byte": 1.687699669822652,
+      "target_nats_per_valid_unit": 1.6001893165725887,
+      "target_bits_per_valid_unit": 2.308585191502773,
+      "content_bits_per_content_target": 2.4341675110580168,
+      "event_bits_per_event_target": 4.70579320644831e-06,
+      "decision_bits_per_valid_unit": 0.0006334991096684426,
+      "decision_accuracy": 0.9999207763913647,
+      "content_accuracy": 0.6123830213903744,
+      "event_accuracy": 1.0,
+      "counts": {
+        "valid": 25245,
+        "content": 23936,
+        "event": 1309
+      },
+      "step": 19000
+    },
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 40468.777099609375,
+      "total_bits_per_content_byte": 2.439175469270024,
+      "total_nats_per_content_byte": 1.6907075994154985,
+      "target_nats_per_valid_unit": 1.6030412794458062,
+      "target_bits_per_valid_unit": 2.312699704196764,
+      "content_bits_per_content_target": 2.4384849046649038,
+      "event_bits_per_event_target": 5.712244901955906e-06,
+      "decision_bits_per_valid_unit": 0.0006544659095976367,
+      "decision_accuracy": 0.9999207763913647,
+      "content_accuracy": 0.6120070187165776,
+      "event_accuracy": 1.0,
+      "counts": {
+        "valid": 25245,
+        "content": 23936,
+        "event": 1309
+      },
+      "step": 20000
+    }
+  ],
+  "corpus": {
+    "path": "repo-default",
+    "chars": 407052,
+    "bytes": 471089,
+    "train_bytes": 447089,
+    "val_bytes": 24000
+  }
+}

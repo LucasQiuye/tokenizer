@@ -1,0 +1,139 @@
+{
+  "name": "typed_literal_1200",
+  "mode": "literal",
+  "params": 529280,
+  "d": 128,
+  "layers": 2,
+  "ffn_hidden": [
+    512,
+    512
+  ],
+  "steps": 1200,
+  "batch": 16,
+  "lr": 0.003,
+  "seed": 0,
+  "pos_len": 246,
+  "num_events": 0,
+  "train_samples": 3447,
+  "val_samples": 187,
+  "source_content_bytes": 128,
+  "record_template": {
+    "content_bytes": 64,
+    "records_per_sample": 2,
+    "events_per_record": 4
+  },
+  "elapsed_s": 138.02,
+  "final": {
+    "samples": 187,
+    "source_content_bytes": 23936,
+    "total_nll_sum": 59743.886474609375,
+    "total_bits_per_content_byte": 3.600944549647066,
+    "total_nats_per_content_byte": 2.4959845619405656,
+    "target_nats_per_valid_unit": 1.304024587462826,
+    "target_bits_per_valid_unit": 1.8813098055298956,
+    "content_bits_per_content_target": 1.8813098055298956,
+    "event_bits_per_event_target": 0.0,
+    "decision_bits_per_valid_unit": 0.0,
+    "decision_accuracy": 1.0,
+    "content_accuracy": 0.6640619884317364,
+    "event_accuracy": 0.0,
+    "counts": {
+      "valid": 45815,
+      "content": 45815,
+      "event": 0
+    }
+  },
+  "log": [
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 65287.88330078125,
+      "total_bits_per_content_byte": 3.93509798914499,
+      "total_nats_per_content_byte": 2.72760207640296,
+      "target_nats_per_valid_unit": 1.4250329215493016,
+      "target_bits_per_valid_unit": 2.055887929022689,
+      "content_bits_per_content_target": 2.055887929022689,
+      "event_bits_per_event_target": 0.0,
+      "decision_bits_per_valid_unit": 0.0,
+      "decision_accuracy": 1.0,
+      "content_accuracy": 0.6512059369202227,
+      "event_accuracy": 0.0,
+      "counts": {
+        "valid": 45815,
+        "content": 45815,
+        "event": 0
+      },
+      "step": 300
+    },
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 62976.5244140625,
+      "total_bits_per_content_byte": 3.7957854054391165,
+      "total_nats_per_content_byte": 2.6310379517907125,
+      "target_nats_per_valid_unit": 1.374583093180454,
+      "target_bits_per_valid_unit": 1.9831042118212527,
+      "content_bits_per_content_target": 1.9831042118212527,
+      "event_bits_per_event_target": 0.0,
+      "decision_bits_per_valid_unit": 0.0,
+      "decision_accuracy": 1.0,
+      "content_accuracy": 0.6538251664302085,
+      "event_accuracy": 0.0,
+      "counts": {
+        "valid": 45815,
+        "content": 45815,
+        "event": 0
+      },
+      "step": 600
+    },
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 61120.8818359375,
+      "total_bits_per_content_byte": 3.6839402205659826,
+      "total_nats_per_content_byte": 2.5535127772366937,
+      "target_nats_per_valid_unit": 1.3340801448420276,
+      "target_bits_per_valid_unit": 1.9246708091120233,
+      "content_bits_per_content_target": 1.9246708091120233,
+      "event_bits_per_event_target": 0.0,
+      "decision_bits_per_valid_unit": 0.0,
+      "decision_accuracy": 1.0,
+      "content_accuracy": 0.6586270871985158,
+      "event_accuracy": 0.0,
+      "counts": {
+        "valid": 45815,
+        "content": 45815,
+        "event": 0
+      },
+      "step": 900
+    },
+    {
+      "samples": 187,
+      "source_content_bytes": 23936,
+      "total_nll_sum": 59743.886474609375,
+      "total_bits_per_content_byte": 3.600944549647066,
+      "total_nats_per_content_byte": 2.4959845619405656,
+      "target_nats_per_valid_unit": 1.304024587462826,
+      "target_bits_per_valid_unit": 1.8813098055298956,
+      "content_bits_per_content_target": 1.8813098055298956,
+      "event_bits_per_event_target": 0.0,
+      "decision_bits_per_valid_unit": 0.0,
+      "decision_accuracy": 1.0,
+      "content_accuracy": 0.6640619884317364,
+      "event_accuracy": 0.0,
+      "counts": {
+        "valid": 45815,
+        "content": 45815,
+        "event": 0
+      },
+      "step": 1200
+    }
+  ],
+  "corpus": {
+    "path": "repo-default",
+    "chars": 403013,
+    "bytes": 465311,
+    "train_bytes": 441311,
+    "val_bytes": 24000
+  }
+}

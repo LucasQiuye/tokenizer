@@ -1,58 +1,8 @@
-{
-  "schema_version": 2,
-  "name": "qwen4-selective-v2",
-  "algorithm": "exact_lexicon",
-  "config": {
-    "file": "configs/qwen4-selective.toml",
     "sha256": "e6474b61f0447f60ec8c345f806efd1154387a13c6e917213f7dacdfd298c733"
-  },
-  "source": {
-    "repo_id": "Qwen/Qwen4-35B-A3B",
-    "revision": "849378c8db0d4537b7c6731738147378729d8920",
-    "tokenizer_file": "assets/qwen4-35b-a3b/tiktoken.model",
-    "tokenizer_sha256": "0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315",
-    "database": "analysis/token-tags.duckdb"
-  },
-  "selectors": {
-    "strict_english_word": 6957,
-    "lean4_independent": 471,
-    "han_single": 5425,
-    "emoji_presentation": 7,
-    "ja_kana_single": 166,
-    "single_punctuation": 111,
-    "single_whitespace": 12,
-    "ascii_printable_single": 95
-  },
   "selector_union": 13050,
-  "tiers": {
     "source": 12392,
     "extension": 658,
-    "byte": 152,
-    "special": 33
-  },
   "total_tokens": 13235,
-  "protected_tokens": 339,
-  "catalogs": {
-    "lean4": {
-      "entries": 459,
-      "source_tokens": 175,
-      "extension_tokens": 164,
-      "split_entries": 120,
-      "piece_tokens": 166,
-      "piece_source_tokens": 141,
-      "piece_extension_tokens": 25
-    },
-    "english_lowercase": {
-      "entries": 475,
-      "source_tokens": 0,
-      "extension_tokens": 475,
-      "split_entries": 0,
-      "piece_tokens": 0,
-      "piece_source_tokens": 0,
-      "piece_extension_tokens": 0
-    }
-  },
-  "special_tokens": {
     "<|endoftext|>": 13202,
     "<|im_start|>": 13203,
     "<|im_end|>": 13204,
@@ -86,10 +36,4 @@
     "<tts_text_eod>": 13232,
     "<tts_text_bos_single>": 13233,
     "<|audio_pad|>": 13234
-  },
-  "outputs": {
-    "vocab": "analysis/out/qwen4-selective/vocab.jsonl",
-    "lean4": "analysis/out/qwen4-selective/lean4.jsonl",
     "english_lowercase": "analysis/out/qwen4-selective/english_lowercase.jsonl"
-  }
-}

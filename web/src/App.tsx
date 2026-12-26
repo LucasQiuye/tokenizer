@@ -6,7 +6,6 @@ import {
   semanticGroup,
   strictEnglishWordGroup,
 } from "./components/ExpressionBuilder";
-import Playground from "./components/Playground";
 import type { ConditionExpr, GroupExpr, TokenList, TokenRow } from "./shared/contract";
 
 type SortMode = "rank" | "rank-desc" | "text" | "tags";
@@ -24,7 +23,6 @@ export default function App() {
   const [expr, setExpr] = createSignal<GroupExpr>(emptyGroup());
   const [sort, setSort] = createSignal<SortMode>("rank");
   const [page, setPage] = createSignal(0);
-  const [view, setView] = createSignal<"explorer" | "playground">("explorer");
 
   const [result, setResult] = createSignal<TokenList | null>(null);
   const [loading, setLoading] = createSignal(true);
@@ -115,54 +113,25 @@ export default function App() {
   return (
     <main class="shell">
       <header class="hero">
-        <div class="eyebrow">QWEN4 分词器 · 标签浏览器 / 分词 Playground</div>
+        <div class="eyebrow">QWEN4 词元 · 历史标签浏览器</div>
         <div class="hero-row">
           <div>
-            <h1>{view() === "explorer" ? "Qwen4 词元标签浏览器" : "选择性分词 Playground"}</h1>
+            <h1>Qwen4 词元标签浏览器</h1>
             <p class="lede">
-              {view() === "explorer"
-                ? "按词元文本、基础类别、文字系统、ASCII 类别和语义标签筛选全部词表条目。"
-                : "输入任意文本，查看精确词表 + 256 字节回退的实时拆分、token ID、层与命中来源。"}
+              按词元文本、基础类别、文字系统、ASCII 类别和语义标签筛选历史词表条目。
             </p>
           </div>
-          <Show
-            when={view() === "explorer"}
-            fallback={
-              <div class="scope-card">
-                <span class="scope-label">词表</span>
-                <strong>qwen4-selective-v2 · 13,235 IDs</strong>
-                <span class="scope-source">analysis/out/qwen4-selective/vocab.jsonl</span>
-              </div>
-            }
-          >
-            <div class="scope-card">
-              <span class="scope-label">范围</span>
-              <strong>{result()?.meta.scope ?? "全部词表 token"}</strong>
-              <span class="scope-source">
-                {result()?.meta.source ?? "analysis/token-tags.duckdb"}
-              </span>
-            </div>
-          </Show>
+          <div class="scope-card">
+            <span class="scope-label">范围</span>
+            <strong>{result()?.meta.scope ?? "全部词表 token"}</strong>
+            <span class="scope-source">
+              {result()?.meta.source ?? "analysis/token-tags.duckdb"}
+            </span>
+          </div>
         </div>
-        <nav class="view-tabs" aria-label="视图">
-          <button
-            type="button"
-            class={view() === "explorer" ? "active" : ""}
-            onClick={() => setView("explorer")}
-          >
-            标签浏览器
-          </button>
-          <button
-            type="button"
-            class={view() === "playground" ? "active" : ""}
-            onClick={() => setView("playground")}
-          >
-            分词 Playground
-          </button>
-        </nav>
       </header>
 
-      <Show when={view() === "explorer"}>
+      <section aria-label="词元标签浏览器">
         <section class="stats" aria-label="概览">
           <article class="stat">
             <span>匹配词元</span>
@@ -462,11 +431,7 @@ export default function App() {
             </div>
           </aside>
         </div>
-      </Show>
-
-      <Show when={view() === "playground"}>
-        <Playground />
-      </Show>
+      </section>
     </main>
   );
 }

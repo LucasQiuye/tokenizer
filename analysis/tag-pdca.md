@@ -114,3 +114,5 @@ v2 的复合词/短语 PDCA 见 [design/compound-phrases.md](../design/compound-
 31 号迁移新增派生目录 `english_lowercase_tokens`：对 475 个没有 Qwen4 源小写配对的 `language.en.word` 大写 token 生成小写形式（含 `referred`、`implied`、`gop`、`trod` 等），不写入 `tokens` / `token_tags`。选择性配置新增非 protected 的 `english_lowercase` catalog，并以 `catalog` 条件纳入 `strict_english_word`。
 
 结果：选择性 tokenizer 总 ID 13,235（source 12,392 + extension 658 + byte 152 + special 33）；`strict_english_word` 6,957；extension 658 = Lean 4 目录 183 + 英文小写 475；protected 339。所有大写开头的 `strict_english_word` token 都有小写 counterpart。`check_selective_tokenizer.py` PASS。
+
+> **历史说明**：选择性 tokenizer 路线、生成脚本、配置、词表产物与检查脚本已删除；以上 v7.5–v7.7 记录仅作为历史标签库变更日志保留。当前 tokenizer 路线见 `design/byte-level-lm.md` 与 `typed_tokenizer/`。

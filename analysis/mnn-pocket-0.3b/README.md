@@ -148,7 +148,7 @@ Emoji 是最大的退化点：emoji-only token 仅 13 个（Qwen3 为 1,255）�
 
 ## 与我们的 Qwen4 / 选择性词表对比
 
-三个词表定位不同：Qwen4 追求压缩上限，MNN-Pocket 是端侧通用模型，选择性 v2（[design/selective-tokenizer.md](../../design/selective-tokenizer.md)）是为标签语料和 Lean 4 定制的精确匹配词表（词表本身无 BPE merge ranks）。
+三个词表定位不同：Qwen4 追求压缩上限，MNN-Pocket 是端侧通用模型，选择性 v2 是历史上为标签语料和 Lean 4 定制的精确匹配词表；旧选择性 tokenizer 路线已删除，本文中的 selective 对比仅作历史记录。
 
 | 项 | Qwen4 | 选择性 v2 | MNN-Pocket |
 | --- | ---: | ---: | ---: |
